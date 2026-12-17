@@ -17,8 +17,13 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from filo.views import home
+from filo import views
 urlpatterns = [
-    path("", home),
+    path("", views.home),
+    path("bilgiler/", views.kisi, name="kisi"),
+    path("odeme/<str:token>/", views.payment, name="payment"),
+    path("arac/<int:pk>/", views.photo),
+    path("bildirim/", views.receipts),
+    path("dekont/<int:pk>/", views.receipts),
     path('admin/', admin.site.urls),
 ]

@@ -1,0 +1,10 @@
+{% if car.fotograf %}<img class="car" src="/arac/{{ car.pk }}/" alt="{{ car.model }}">
+{% else %}
+<svg class="car" viewBox="0 0 420 160" role="img" aria-label="Temsili araç çizimi">
+<ellipse cx="210" cy="132" rx="166" ry="6" fill="#c3cabc"/>
+<path fill="{% cycle '#398277' '#466386' '#c86938' %}" d="M38 118L46 67 86 58Q137 17 226 32L300 70Q375 76 383 98L380 119Z"/>
+<path fill="#153438" d="M103 62Q131 37 178 38L176 64ZM189 38L224 40 282 68 188 64Z"/>
+<path stroke="#fff6ca" stroke-width="8" d="M347 87l26 6"/>
+<g fill="#adbdb8" stroke="#172727" stroke-width="12"><circle cx="102" cy="114" r="20"/><circle cx="316" cy="114" r="20"/></g>
+<text x="210" y="152" text-anchor="middle" font-size="11">Temsili görsel</text></svg>
+{% endif %}

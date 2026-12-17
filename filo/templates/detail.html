@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<main><section>
+{% include "photo.html" with car=item.arac %}
+<h2>{{ item.arac }}</h2>
+<p>{{ item.baslangic }} → {{ item.bitis }}</p>
+{% if not payment %}<p>{{ item.adres }}</p>{% else %}<p>MRT-{{ item.pk }} · {{ item.get_durum_display }}</p>{% endif %}
+<p>Kira bedeli {{ item.toplam }} ₺</p><p>Depozito {{ item.depozito }} ₺</p>
+<h2>Toplam {{ item.tutar }} ₺</h2>
+{% if not payment %}<a href="/">← Seçimi değiştir</a>{% endif %}
+</section>
+{% if payment %}
+{% if form %}
+<form method="post" enctype="multipart/form-data">
+<h2>Havale / EFT</h2>
+<p>{{ account.alici }}</p><input readonly onclick="this.select()" aria-label="IBAN" value="{{ account.iban }}">
+<p>Açıklama alanına <b>MRT-{{ item.pk }}</b> yazın. {{ item.tutar }} ₺ gönderdikten sonra dekontunuzu yükleyin.</p>
+{% csrf_token %}{{ form.as_div }}<button>Dekontu gönder</button></form>
+{% elif item.durum == "dekont" %}<aside>Dekontunuz alındı. Ödemeniz inceleniyor.</aside>
+{% elif item.durum == "onay" %}<aside>Rezervasyonunuz onaylandı.</aside>
+{% else %}<aside>Hesap bilgileri henüz hazır değil. Lütfen çağrı merkezimizle iletişime geçin.</aside>{% endif %}
+{% else %}
+<form method="post"><h2>2 / 2 · Kişisel bilgiler</h2>
+{% csrf_token %}{{ form.as_div }}
+<p>Çağrı merkezimiz ödeme bağlantınızı WhatsApp üzerinden gönderecek. Rezervasyonunuz ödeme kontrolünden sonra onaylanacak.</p>
+<button>Rezervasyon yap</button></form>
+{% endif %}
+</main>
+{% endblock %}

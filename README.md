@@ -1,4 +1,4 @@
-# Rota
+# MRT
 
 Türkçe araç kiralama geliştirme uygulaması. Python 3.12 ve SQLite ile test edildi.
 
@@ -16,4 +16,20 @@ fiyat değiştirebilir, araçları pasife alabilir ve rezervasyonları telefonla
 
 Geliştirme sunucusu statik dosyaları yerel olarak sunar. Yalnızca deneme verileri kullanın.
 Canlı kullanım öncesinde HTTPS, üretim sunucusu, bağımsız gizli anahtar, spam koruması
-ve kişisel veri saklama politikası hazırlayın. Ödeme ve SMS entegrasyonu yoktur.
+ve kişisel veri saklama politikası hazırlayın. Banka doğrulaması manueldir.
+
+## Ödeme işlemleri
+
+Araçlar bölümünde fotoğraf, günlük kira ve depozitoyu güncelleyin.
+Banka hesaplarında doğru hesap sahibini ve TR IBAN numarasını girip tek hesabı etkinleştirin.
+Bekleyen kaydı açın, numarayı kontrol edip WhatsApp mesajını gönderin.
+Bağlantı oluşturulduğu andan itibaren 48 saat geçerlidir. Sayfayı yeniden açmak
+yeni bağlantı üretir. Eski bağlantılar süreleri dolana kadar geçerlidir.
+İptal edilen kaydın bağlantısı kapanır. Bekleyen kayıtlar manuel iptale kadar aracı tutar.
+
+Ödeme tutarı kira ve depozitonun toplamıdır. Yüklenen JPEG/PNG kayıtları
+veritabanında tutulur. Panelde üst bildirimden inceleme kuyruğunu açın.
+Banka hesabına tutarın geçtiğini kontrol ettikten sonra listeden onay işlemini seçin.
+Canlı kullanım için HTTPS alan adını ALLOWED_HOSTS içine ekleyin, ters proxy
+üzerinde dosya boyutunu sınırlayın ve ödeme bağlantılarını erişim günlüklerinden çıkarın.
+Yerel bağlantılar müşteri cihazlarında çalışmaz.

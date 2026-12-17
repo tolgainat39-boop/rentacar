@@ -1,0 +1,11 @@
+{% extends "admin/change_form.html" %}
+{% block form_top %}
+{% if link %}
+{% if ready %}
+<p><a class="button" target="_blank" rel="noreferrer" href="{{ wa }}">WhatsApp mesajını aç</a>
+<a href="{{ link }}" target="_blank" rel="noreferrer">Ödeme sayfası ↗</a></p>
+<p>48 saat geçerli bağlantı • Göndermeden önce numarayı kontrol edin.</p>
+<input readonly style="width:90%" onclick="this.select()" value="{{ link }}">
+{% else %}<p>Önce Banka hesapları bölümünde bir hesap etkinleştirin.</p>{% endif %}
+{% endif %}
+{% endblock %}

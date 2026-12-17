@@ -124,3 +124,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Serialize availability checks and writes on SQLite.
 DATABASES['default']['OPTIONS'] = {'transaction_mode': 'IMMEDIATE'}
+
+MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_URL = "/media/"
+SECURE_REFERRER_POLICY = "no-referrer"

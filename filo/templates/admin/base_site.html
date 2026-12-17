@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+{% block branding %}
+{{ block.super }}
+{% if perms.filo.view_rezervasyon %}
+<a id="alerts" aria-live="polite" style="background:#ffd467;color:#202020;padding:6px;border-radius:5px" hidden href="/admin/filo/rezervasyon/?durum__exact=dekont"></a>
+<script>
+async function updateAlerts(){
+ const link=document.getElementById('alerts')
+ const response=await fetch('/bildirim/')
+ if(!response.ok || response.redirected)return
+ const {count}=await response.json()
+ link.hidden=!count
+ link.textContent=count+' dekont inceleme bekliyor →'
+}
+updateAlerts()
+setInterval(updateAlerts,15000)
+</script>
+{% endif %}
+{% endblock %}

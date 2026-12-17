@@ -127,4 +127,4 @@ DATABASES['default']['OPTIONS'] = {'transaction_mode': 'IMMEDIATE'}
 
 MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "/media/"
-SECURE_REFERRER_POLICY = "no-referrer"
+SECURE_REFERRER_POLICY = "same-origin"

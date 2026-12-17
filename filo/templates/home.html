@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rota | Araç kiralama</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1130px;padding:4vw;background:#f6f6ee;color:#133935;font:16px system-ui}
+header,article,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{border-bottom:1px solid #cad4cc;padding-bottom:22px}strong{font:bold italic 30px system-ui;letter-spacing:-2px}
+a{color:inherit}main{display:grid;grid-template-columns:1.25fr 1fr;gap:5vw;margin:6vh 0}
+h1{font-size:clamp(40px,5vw,72px);line-height:1;letter-spacing:-.055em;margin:12px 0 36px}
+article{padding:22px 0;border-top:1px solid #cad4cc;flex-wrap:wrap}small{display:block;margin-top:5px;color:#526e65}
+form{background:#123c37;color:white;padding:30px;border-radius:22px}h2{margin:0 0 24px}
+input,select,button{border:0;border-radius:9px;padding:12px;font:inherit;background:white;color:#123c37;max-width:100%}
+input,select{display:block;width:100%;margin:6px 0 16px}
+button{cursor:pointer;font-weight:bold;background:#cff778}button:hover{background:#b6eb42}
+footer{margin-top:26px}.errorlist{color:#ffd2ab}aside{padding:16px;background:#cff778}
+@media(max-width:760px){main{display:block}form{padding:20px}article{font-size:14px}}
+</style>
+<header><strong>↗ Rota</strong><a href="/admin/">Yönetim</a></header>
+{% if receipt %}<aside role="status">{{ receipt }}</aside>{% endif %}
+<main><section><small>ARAÇ KİRALAMA</small><h1>Yolculuğun<br>burada başlıyor.</h1>
+{% for car in cars %}
+<article><div><b>{{ car.model }}</b><small>{{ car.detay }}</small></div>
+<div>{{ car.fiyat }} ₺ / gün</div>
+<button data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Seç ↗</button></article>
+{% empty %}Şu an kiralanabilir araç yok.{% endfor %}
+</section>
+<form method="post" id="booking"><h2>Rezervasyon</h2>
+{% csrf_token %}{{ form.as_div }}
+<footer><output aria-live="polite">Tarih seçin</output><button>Rezervasyon yap</button></footer>
+</form></main>
+<script>
+const form=document.querySelector('form'), fields=form.elements
+function quote(){
+ const car=document.querySelector('[data-id="'+fields.arac.value+'"]')
+ const days=(fields.bitis.valueAsNumber-fields.baslangic.valueAsNumber)/86400000
+ form.querySelector('output').value=car && days>0 ? days+' gün · '+(days*car.dataset.price).toLocaleString('tr-TR')+' ₺':'Araç ve tarih seçin'
+}
+document.querySelectorAll('article button').forEach(button=>button.onclick=()=>{
+ fields.arac.value=button.dataset.id
+ quote()
+ fields.baslangic.focus()
+})
+form.oninput=quote
+quote()
+</script></html>

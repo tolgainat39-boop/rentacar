@@ -17,12 +17,15 @@ class Secim(forms.ModelForm):
     class Meta:
         model = Rezervasyon
         fields = ["arac", "baslangic", "bitis", "adres"]
+        labels = {"adres": "Teslimat adresi", "baslangic": "Alış tarihi", "bitis": "İade tarihi"}
         widgets = {key: forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
                    for key in ["baslangic", "bitis"]}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["arac"].queryset = Arac.objects.filter(aktif=True).order_by("fiyat")
+        self.fields["arac"].empty_label = "Araç seçin"
+        self.fields["adres"].widget.attrs["placeholder"] = "İl, ilçe ve açık adres"
         for key in ("baslangic", "bitis"):
             self.fields[key].widget.attrs["min"] = timezone.localdate().isoformat()
 

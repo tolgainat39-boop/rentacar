@@ -1,24 +1,15 @@
-<!doctype html>
-<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MRT | Araç kiralama</title>
-<style>
-*{box-sizing:border-box}body{margin:auto;max-width:1130px;padding:4vw;background:#f6f6ee;color:#133935;font:16px system-ui}
-header,article,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
-header{border-bottom:1px solid #cad4cc;padding-bottom:22px}strong{font:bold italic 30px system-ui;letter-spacing:-2px}
-a{color:inherit}main{display:grid;grid-template-columns:1.25fr 1fr;gap:5vw;margin:6vh 0}
-h1{font-size:clamp(40px,5vw,72px);line-height:1;letter-spacing:-.055em;margin:12px 0 36px}
-article{padding:22px 0;border-top:1px solid #cad4cc;flex-wrap:wrap}small{display:block;margin-top:5px;color:#526e65}
-form{background:#123c37;color:white;padding:30px;border-radius:22px}h2{margin:0 0 24px}
-input,select,button{border:0;border-radius:9px;padding:12px;font:inherit;background:white;color:#123c37;max-width:100%}
-input,select{display:block;width:100%;margin:6px 0 16px}
-button{cursor:pointer;font-weight:bold;background:#cff778}button:hover{background:#b6eb42}
-footer{margin-top:26px}.errorlist{color:#ffd2ab}aside{padding:16px;background:#cff778}
-@media(max-width:760px){main{display:block}form{padding:20px}article{font-size:14px}}
-.car{width:100%;max-height:200px;object-fit:contain;border-radius:16px;background:#e6ebe0}
-article{display:grid;grid-template-columns:1fr auto}article .car{grid-column:1/-1;height:142px}
-output{font-size:14px}footer{flex-wrap:wrap}aside{margin-top:20px}
-section{min-width:0;overflow-wrap:anywhere}form{min-width:0;align-self:start}
-</style>
-<header><strong>↗ MRT</strong><a href="/admin/">Yönetim</a></header>
-{% if receipt %}<aside role="status">{{ receipt }}</aside>{% endif %}
-{% block body %}{% endblock %}</html>
+{% load static %}<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MRT Rent a Car | Türkiye genelinde araç kiralama</title>
+<link rel="stylesheet" href="{% static 'mrt/site.css' %}">
+</head><body>
+<header><nav class="wrap">
+<a href="/"><img width="115" src="{% static 'mrt/logo.svg' %}" alt="MRT Rent a Car"></a>
+<a href="/#booking">Araç kiralama</a><a href="/#filo">Araçlarımız</a>
+<span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc102d" stroke-width="2"><path d="M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12Z"/><circle cx="12" cy="10" r="3"/></svg>81 ilde teslimat</span>
+</nav></header>
+{% if receipt %}<aside class="wrap" role="status">{{ receipt }}</aside>{% endif %}
+{% block body %}{% endblock %}
+<footer class="wrap">© MRT Rent a Car <a href="/admin/">Personel girişi</a></footer>
+</body></html>

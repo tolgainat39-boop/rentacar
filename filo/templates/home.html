@@ -1,25 +1,34 @@
-{% extends "base.html" %}{% block body %}<main><section><small>TÜRKİYE GENELİNDE · 81 İL</small><h1>Aracın adresine<br>gelsin.</h1>
+{% extends "base.html" %}{% block body %}
+<div class="hero"><div class="wrap"><h1>Türkiye’nin her yerine<br>araç teslimatı</h1>
+<p>Aracınızı seçin, adresinize getirelim.</p></div></div>
+<div class="wrap">
+<form method="post" id="booking">
+<h2>Araç kirala</h2>
+{% csrf_token %}{{ form.non_field_errors }}
+<div class="row">{% for field in form %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+<button>Devam et &nbsp; →</button></div>
+<output aria-live="polite"></output>
+</form>
+<section id="filo"><h2>Araçlarımız</h2><div class="cards">
 {% for car in cars %}
-<article>{% include "photo.html" %}<div><b>{{ car.model }}</b><small>{{ car.detay }}</small></div>
-<div>{{ car.fiyat }} ₺ / gün<small>Depozito {{ car.depozito }} ₺</small></div>
-<button data-deposit="{{ car.depozito }}" data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Seç ↗</button></article>
+<article><h3>{{ car.model }}</h3><small>{{ car.detay }}</small>
+{% include "photo.html" %}
+<div class="price"><div><b>{{ car.fiyat }} ₺</b> / gün<small>Depozito {{ car.depozito }} ₺</small></div>
+<button data-deposit="{{ car.depozito }}" data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Seç →</button></div></article>
 {% empty %}Şu an kiralanabilir araç yok.{% endfor %}
-</section>
-<form method="post" id="booking"><h2>1 / 2 · Araç ve teslimat</h2>
-{% csrf_token %}{{ form.as_div }}
-<footer><output aria-live="polite">Tarih seçin</output><button>Devam et →</button></footer>
-</form></main>
+</div></section></div>
 <script>
 const form=document.querySelector('form'), fields=form.elements
 function quote(){
  const car=document.querySelector('[data-id="'+fields.arac.value+'"]')
  const days=(fields.bitis.valueAsNumber-fields.baslangic.valueAsNumber)/86400000
- form.querySelector('output').value=car && days>0 ? days+' gün · '+(days*car.dataset.price).toLocaleString('tr-TR')+' ₺ kira + '+car.dataset.deposit+' ₺ depozito = '+(days*car.dataset.price+Number(car.dataset.deposit)).toLocaleString('tr-TR')+' ₺':'Araç ve tarih seçin'
+ form.querySelector('output').value=car && days>0 ? days+' gün · '+(days*car.dataset.price).toLocaleString('tr-TR')+' ₺ kira + '+car.dataset.deposit+' ₺ depozito = '+(days*car.dataset.price+Number(car.dataset.deposit)).toLocaleString('tr-TR')+' ₺':''
 }
 document.querySelectorAll('article button').forEach(button=>button.onclick=()=>{
  fields.arac.value=button.dataset.id
  quote()
- fields.baslangic.focus()
+ form.scrollIntoView({block:'center'})
+ fields.baslangic.focus({preventScroll:true})
 })
 form.oninput=quote
 quote()

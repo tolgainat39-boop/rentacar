@@ -33,3 +33,20 @@ Banka hesabına tutarın geçtiğini kontrol ettikten sonra listeden onay işlem
 Canlı kullanım için HTTPS alan adını ALLOWED_HOSTS içine ekleyin, ters proxy
 üzerinde dosya boyutunu sınırlayın ve ödeme bağlantılarını erişim günlüklerinden çıkarın.
 Yerel bağlantılar müşteri cihazlarında çalışmaz.
+
+## MRT operasyon paneli
+
+Kurulum üç personel grubu oluşturur. Mevcut grupların izinlerini değiştirmez.
+İlk yönetici için proje klasöründe `.venv/bin/python manage.py createsuperuser`
+çalıştırın. /admin/ üzerinden her çalışana ayrı kullanıcı açın, personel durumunu
+etkinleştirin ve görevine uygun grubu atayın. Süper kullanıcı tüm izinlere sahiptir.
+
+- Çağrı merkezi müşteri ve rezervasyon arar, WhatsApp bağlantısını açar ve dekont gelmeden talebi iptal edebilir.
+- Finans banka hareketini kontrol eder, dekontlu talebi onaylar veya iptal eder. CSV için rezervasyonları seçip mali döküm işlemini kullanır.
+- Filo araç kaydeder, bakım tarihini takip eder, onaylı aracı kiralama tarihleri içinde teslim eder ve iadeyi kaydeder.
+
+Takvimde seçilen günün başlangıcında iade edilmesi planlanan araç o gün yeniden
+kiralanabilir. Aynı araç fiilen kiradayken ikinci teslim engellenir. Bakım uyarısı
+aracı otomatik kapatmaz. Gerektiğinde araç listesinden pasife alın.
+Kira özeti alış ayına göre hesaplanır. Bankadan otomatik mutabakat veya para
+iadesi yapılmaz. Durum değişiklikleri rezervasyon geçmişinde görünür.

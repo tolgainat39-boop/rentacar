@@ -1,0 +1,41 @@
+{% extends "admin/base_site.html" %}
+{% load operations %}
+{% block title %}Operasyon merkezi | MRT{% endblock %}
+{% block content_title %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content %}
+{% operations request as d %}
+<div class="ops">
+<div class="bar"><div><small>MRT &nbsp; / &nbsp; OPERASYON</small><h1>Kontrol paneli</h1></div>
+{% if perms.filo.add_arac %}<a class="cta" href="{% url 'admin:filo_arac_add' %}">＋ Araç ekle</a>{% endif %}</div>
+{% if perms.filo.view_rezervasyon %}
+<div class="metrics">{% for key,title,count in d.cards %}
+<a href="/admin/filo/rezervasyon/?durum__exact={{ key }}"><span>{{ title }}</span><b>{{ count }}</b></a>
+{% endfor %}</div>
+<form class="search" action="/admin/filo/rezervasyon/"><input name="q" placeholder="Müşteri, telefon, plaka veya kayıt no" aria-label="Rezervasyon ara"><button>Ara</button></form>
+<div class="cols"><div>
+<section><div class="bar"><h2>Teslim ve iade</h2>
+<form method="get"><a href="?gun={{ d.prev|date:'Y-m-d' }}" aria-label="Önceki gün">←</a>
+<input type="date" name="gun" aria-label="Tarih" value="{{ d.day|date:'Y-m-d' }}"><button>Göster</button>
+<a href="?gun={{ d.next|date:'Y-m-d' }}" aria-label="Sonraki gün">→</a></form></div>
+{% for r in d.late %}<a class="line warn" href="/admin/filo/rezervasyon/{{ r.pk }}/change/">Geciken iade · {{ r.bitis }} · {{ r.arac }} {{ r.arac.plaka|default:"" }}</a>{% endfor %}
+{% for r in d.events %}<a class="line" href="/admin/filo/rezervasyon/{{ r.pk }}/change/">{{ r.isim }} · {{ r.arac }} {{ r.arac.plaka|default:"" }}<b>{% if r.baslangic == d.day %}Teslim{% else %}İade{% endif %}</b></a>
+{% empty %}<p>Seçilen gün için planlı işlem yok.</p>{% endfor %}
+{% if perms.filo.view_arac %}<details><summary>Bu tarihte müsait araçlar ({{ d.free|length }})</summary>
+{% for car in d.free %}<a class="line" href="/admin/filo/arac/{{ car.pk }}/change/">{{ car }} · {{ car.plaka|default:"Plaka girilmedi" }}</a>{% endfor %}</details>{% endif %}</section>
+<section><div class="bar"><h2>Son rezervasyonlar</h2><a href="/admin/filo/rezervasyon/">Tümü →</a></div>
+{% for r in d.latest %}<a class="line" href="/admin/filo/rezervasyon/{{ r.pk }}/change/"><span>MRT-{{ r.pk }} · {{ r.isim }}<br>{{ r.arac }} · {{ r.baslangic }}</span><b>{{ r.get_durum_display }}</b></a>
+{% empty %}<p>Henüz rezervasyon yok.</p>{% endfor %}</section>
+</div><div>
+{% if perms.filo.finance %}<section class="money"><small>{{ d.day|date:"F Y" }} · Onaylı kiralamalar</small>
+<h2>{{ d.rent }} ₺</h2>Depozito toplamı · {{ d.deposits }} ₺<p>Alış tarihine göre hesaplanır.</p></section>{% endif %}
+{% endif %}
+{% if perms.filo.view_arac %}<section><div class="bar"><h2>Filo</h2><a href="/admin/filo/arac/">{{ d.active }} aktif araç →</a></div>
+<p>Geciken ve 14 gün içindeki bakımlar</p>
+{% for car in d.service %}<a class="line" href="/admin/filo/arac/{{ car.pk }}/change/">{{ car }} {{ car.plaka|default:"" }}<b>{{ car.bakim }}</b></a>
+{% empty %}Yaklaşan bakım kaydı yok.{% endfor %}</section>{% endif %}
+<section><h2>Yönetim</h2>
+{% for app in app_list %}{% for model in app.models %}{% if model.admin_url %}<a class="line" href="{{ model.admin_url }}">{{ model.name }} <span>→</span></a>{% endif %}{% endfor %}{% endfor %}</section>
+{% if perms.filo.view_rezervasyon %}</div></div>{% endif %}
+</div>
+{% endblock %}

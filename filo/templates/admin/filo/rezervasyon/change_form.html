@@ -1,5 +1,6 @@
 {% extends "admin/change_form.html" %}
 {% block form_top %}
+{% for key,label in steps.items %}<button class="button" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}
 {% if link %}
 {% if ready %}
 <p><a class="button" target="_blank" rel="noreferrer" href="{{ wa }}">WhatsApp mesajını aç</a>

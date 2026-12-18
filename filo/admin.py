@@ -1,3 +1,7 @@
+import csv
+from django.db import transaction
+from django.http import HttpResponse, HttpResponseRedirect, HttpResponseForbidden
+from django.utils import timezone
 from urllib.parse import urlencode
 
 from django.contrib import admin, messages
@@ -18,19 +22,21 @@ class HesapAdmin(admin.ModelAdmin):
 
 @admin.register(Arac)
 class AracAdmin(admin.ModelAdmin):
-    list_display = ("model", "detay", "fiyat", "depozito", "aktif")
+    list_display = ("model", "plaka", "kilometre", "bakim", "fiyat", "depozito", "aktif")
+    search_fields = ("model", "plaka", "detay")
+    list_filter = ("aktif", "bakim")
     list_editable = ("fiyat", "depozito", "aktif")
 
 
 @admin.register(Rezervasyon)
 class RezervasyonAdmin(admin.ModelAdmin):
     list_display = ("id", "isim", "telefon", "arac", "baslangic", "bitis", "tutar", "durum", "belge")
-    list_filter = ("durum",)
+    list_filter = ("durum", "arac", "baslangic", "bitis")
     ordering = ("-yuklendi", "-pk")
-    search_fields = ("isim", "telefon", "adres")
+    search_fields = ("isim", "telefon", "adres", "arac__plaka", "arac__model", "=id")
     readonly_fields = fields = ("isim", "telefon", "adres", "arac", "baslangic", "bitis",
                                 "toplam", "depozito", "tutar", "durum", "yuklendi", "belge")
-    actions = ["onayla", "iptal"]
+    actions = ["onayla", "iptal", "reddet", "teslim", "iade", "rapor"]
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("arac").defer("dekont")
@@ -38,12 +44,33 @@ class RezervasyonAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False
 
+    def has_finance_permission(self, request):
+        return request.user.has_perms(["filo.finance", "filo.view_rezervasyon"])
+
+    def has_dispatch_permission(self, request):
+        return request.user.has_perms(["filo.dispatch", "filo.view_rezervasyon"])
+
+    def get_list_display(self, request):
+        return self.list_display if self.has_finance_permission(request) else self.list_display[:-1]
+
+    def get_fields(self, request, obj=None):
+        return self.fields if self.has_finance_permission(request) else self.fields[:-1]
+
     def change_view(self, request, object_id, form_url="", extra_context=None):
-        if request.method == "POST":
-            from django.http import HttpResponseNotAllowed
-            return HttpResponseNotAllowed(["GET"])
         item = self.get_object(request, object_id)
         context = {"show_save": False, "show_save_and_continue": False}
+        available = self.get_actions(request)
+        steps = {"bekliyor": ["iptal"], "dekont": ["onayla", "reddet"],
+                 "onay": ["teslim"], "kirada": ["iade"]}
+        buttons = {key: available[key][2] for key in steps.get(item.durum, [])
+                   if key in available} if item and self.has_view_permission(request, item) else {}
+        context["steps"] = buttons
+        if request.method == "POST":
+            key = request.POST.get("step")
+            if key not in buttons:
+                return HttpResponseForbidden()
+            getattr(self, key)(request, self.get_queryset(request).filter(pk=item.pk))
+            return HttpResponseRedirect(request.path)
         if item and item.durum == "bekliyor" and self.has_change_permission(request, item):
             token = signing.dumps(item.pk, salt="mrt-payment")
             url = request.build_absolute_uri(reverse("payment", args=[token]))
@@ -59,12 +86,53 @@ class RezervasyonAdmin(admin.ModelAdmin):
             return format_html('<a href="/dekont/{}/" target="_blank" rel="noopener">Görüntüle</a>', item.pk)
         return "—"
 
-    @admin.action(description="Banka hareketini doğruladım, dekontlu rezervasyonları onayla", permissions=["change"])
-    def onayla(self, request, queryset):
-        count = queryset.filter(durum="dekont").update(durum="onay")
-        self.message_user(request, f"{count} rezervasyon onaylandı.")
+    @transaction.atomic
+    def transition(self, request, queryset, before, after):
+        count = 0
+        for item in queryset.select_for_update().filter(durum__in=before):
+            if after == "kirada":
+                if not item.baslangic <= timezone.localdate() < item.bitis:
+                    continue
+                if Rezervasyon.objects.filter(arac=item.arac, durum="kirada").exists():
+                    continue
+            previous = item.get_durum_display()
+            item.durum = after
+            item.save(update_fields=["durum"])
+            self.log_change(request, item, f"{previous} → {item.get_durum_display()}")
+            count += 1
+        if count:
+            self.message_user(request, f"{count} kayıt güncellendi.")
+        else:
+            self.message_user(request, "Durum, tarih veya araç uygun değil.", messages.WARNING)
 
-    @admin.action(description="Bekleyen rezervasyonları iptal et", permissions=["change"])
+    @admin.action(description="Banka hareketini doğruladım, onayla", permissions=["finance"])
+    def onayla(self, request, queryset):
+        self.transition(request, queryset.filter(dekont__isnull=False), ["dekont"], "onay")
+
+    @admin.action(description="Rezervasyonu iptal et", permissions=["change"])
     def iptal(self, request, queryset):
-        count = queryset.filter(durum__in=["bekliyor", "dekont"]).update(durum="iptal")
-        self.message_user(request, f"{count} rezervasyon iptal edildi.", messages.WARNING)
+        self.transition(request, queryset, ["bekliyor"], "iptal")
+
+    @admin.action(description="Dekontlu talebi iptal et", permissions=["finance"])
+    def reddet(self, request, queryset):
+        self.transition(request, queryset, ["dekont"], "iptal")
+
+    @admin.action(description="Aracı teslim et", permissions=["dispatch"])
+    def teslim(self, request, queryset):
+        self.transition(request, queryset, ["onay"], "kirada")
+
+    @admin.action(description="İadeyi kaydet", permissions=["dispatch"])
+    def iade(self, request, queryset):
+        self.transition(request, queryset, ["kirada"], "iade")
+
+    @admin.action(description="Seçilen kayıtların mali dökümünü indir (CSV)", permissions=["finance"])
+    def rapor(self, request, queryset):
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="mrt.csv"'
+        response.write("\ufeff")
+        rows = csv.writer(response, delimiter=";")
+        rows.writerow(["No", "Araç ID", "Alış", "İade", "Kira", "Depozito", "Toplam", "Durum"])
+        for r in queryset:
+            rows.writerow([r.pk, r.arac_id, r.baslangic, r.bitis, r.toplam, r.depozito,
+                           r.tutar, r.get_durum_display()])
+        return response

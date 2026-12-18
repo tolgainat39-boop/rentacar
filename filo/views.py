@@ -123,7 +123,7 @@ def photo(request, pk):
 @never_cache
 @staff_member_required
 def receipts(request, pk=None):
-    if not request.user.has_perm("filo.view_rezervasyon"):
+    if not request.user.has_perms(["filo.view_rezervasyon", "filo.finance"]):
         raise Http404
     if pk:
         item = get_object_or_404(Rezervasyon, pk=pk, dekont__isnull=False)

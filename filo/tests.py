@@ -69,3 +69,42 @@ class BookingTests(TestCase):
         staff.post("/admin/filo/rezervasyon/", {"action":"onayla", "_selected_action":item.pk})
         self.assertContains(self.client.get(url), "onaylandı")
         self.assertEqual(staff.get("/bildirim/").json()["count"], 0)
+
+
+class OperationsTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User, Group
+        from django.core.management import call_command
+        call_command("mrt_roles")
+        self.staff = {}
+        for name in ("Finans", "Filo", "Çağrı merkezi"):
+            user = User.objects.create(username=name, is_staff=True)
+            user.groups.add(Group.objects.get(name="MRT · " + name))
+            self.staff[name] = user
+        today = timezone.localdate()
+        self.r = Rezervasyon.objects.create(arac=Arac.objects.first(), isim="Örnek",
+            baslangic=today, bitis=today+timedelta(days=2), toplam=2500,
+            durum="dekont", dekont=b"test", yuklendi=timezone.now())
+        self.path = f"/admin/filo/rezervasyon/{self.r.pk}/change/"
+
+    def test_roles_and_lifecycle(self):
+        from django.contrib.admin.models import LogEntry
+        self.client.force_login(self.staff["Çağrı merkezi"])
+        self.assertNotContains(self.client.get("/admin/"), "Onaylı kiralamalar")
+        self.assertNotContains(self.client.get(self.path), "Görüntüle")
+        self.assertEqual(self.client.get(f"/dekont/{self.r.pk}/").status_code, 404)
+        self.assertEqual(self.client.post(self.path, {"step":"onayla"}).status_code, 403)
+        for role, step, status in [("Finans","onayla","onay"), ("Filo","teslim","kirada"), ("Filo","iade","iade")]:
+            self.client.force_login(self.staff[role])
+            self.assertContains(self.client.get(self.path), f'value="{step}"')
+            self.assertEqual(self.client.post(self.path, {"step":step}).status_code, 302)
+            self.r.refresh_from_db()
+            self.assertEqual(self.r.durum, status)
+            self.assertEqual(self.client.post(self.path, {"step":step}).status_code, 403)
+        self.assertEqual(LogEntry.objects.count(), 3)
+        self.client.force_login(self.staff["Finans"])
+        self.assertContains(self.client.get("/admin/?gun=invalid"), "2500 ₺")
+        result = self.client.post("/admin/filo/rezervasyon/",
+            {"action":"rapor", "_selected_action":self.r.pk})
+        self.assertIn(b"2500", result.content)
+        self.assertNotIn(self.r.isim.encode(), result.content)

@@ -6,6 +6,12 @@ from django.utils import timezone
 
 class Arac(models.Model):
     model = models.CharField(max_length=80)
+    plaka = models.CharField(max_length=15, blank=True, null=True, unique=True)
+    kilometre = models.PositiveIntegerField(default=0)
+    bakim = models.DateField("Sonraki bakım", blank=True, null=True)
+
+    def clean(self):
+        self.plaka = "".join((self.plaka or "").upper().split()) or None
     detay = models.CharField(max_length=100)
     fiyat = models.PositiveIntegerField("Günlük ücret (₺)", validators=[MinValueValidator(1)])
     depozito = models.PositiveIntegerField("Depozito (₺)", default=3000)
@@ -31,7 +37,7 @@ class Rezervasyon(models.Model):
     toplam = models.PositiveBigIntegerField("Toplam (₺)", editable=False)
     adres = models.CharField("Teslimat adresi (il, ilçe ve açık adres)", max_length=350, default="")
     depozito = models.PositiveIntegerField(default=0)
-    durum = models.CharField(max_length=12, default="bekliyor", choices=[("bekliyor", "Onay bekliyor"), ("dekont", "Dekont geldi"), ("onay", "Onaylandı"), ("iptal", "İptal edildi")])
+    durum = models.CharField(max_length=12, default="bekliyor", choices=[("bekliyor", "Onay bekliyor"), ("dekont", "Dekont geldi"), ("onay", "Onaylandı"), ("kirada", "Kirada"), ("iade", "İade alındı"), ("iptal", "İptal edildi")])
     dekont = models.BinaryField(null=True)
     yuklendi = models.DateTimeField("Dekont zamanı", null=True)
 
@@ -44,6 +50,7 @@ class Rezervasyon(models.Model):
 
     class Meta:
         verbose_name_plural = "Rezervasyonlar"
+        permissions = [("finance", "Dekont inceleme ve banka onayı"), ("dispatch", "Araç teslim ve iade işlemleri")]
 
     def clean(self):
         if not (self.baslangic and self.bitis and self.arac_id):
@@ -51,7 +58,7 @@ class Rezervasyon(models.Model):
         if self.baslangic < timezone.localdate() or self.bitis <= self.baslangic:
             raise ValidationError("Alış bugünden önce olamaz. İade için daha sonraki bir gün seçin.")
         if Rezervasyon.objects.filter(arac_id=self.arac_id, baslangic__lt=self.bitis,
-                                     bitis__gt=self.baslangic).exclude(durum="iptal").exclude(pk=self.pk).exists():
+                                     bitis__gt=self.baslangic).exclude(durum__in=["iptal", "iade"]).exclude(pk=self.pk).exists():
             raise ValidationError("Bu araç seçtiğiniz tarihlerde dolu.")
 
 

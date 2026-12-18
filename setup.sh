@@ -5,3 +5,4 @@ if [ ! -f .secret ]; then
     (umask 077 && .venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(64))' > .secret)
 fi
 .venv/bin/python manage.py migrate --noinput
+.venv/bin/python manage.py mrt_roles

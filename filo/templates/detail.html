@@ -18,6 +18,7 @@
 {% csrf_token %}{{ form.as_div }}<button>Dekontu gönder</button></form>
 {% elif item.durum == "dekont" %}<aside>Dekontunuz alındı. Ödemeniz inceleniyor.</aside>
 {% elif item.durum == "onay" %}<aside>Rezervasyonunuz onaylandı.</aside>
+{% elif item.durum == "kirada" or item.durum == "iade" %}<aside>{{ item.get_durum_display }}</aside>
 {% else %}<aside>Hesap bilgileri henüz hazır değil. Lütfen çağrı merkezimizle iletişime geçin.</aside>{% endif %}
 {% else %}
 <form method="post"><h2>2 / 2 · Kişisel bilgiler</h2>

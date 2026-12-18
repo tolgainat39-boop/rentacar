@@ -203,3 +203,26 @@ class CatalogTests(TestCase):
         self.assertContains(page, "7 koltuk")
         self.assertContains(page, "166 L bagaj")
         self.assertNotContains(page, "Renault Clio")
+
+
+class FleetActionsTests(TestCase):
+    def test_bulk(self):
+        from django.contrib.auth.models import User
+        url = "/login/admin/filo/arac/"
+        cars = Arac.objects.all()
+        cars.update(aktif=False, ornek=True)
+        ids = list(cars.values_list("pk", flat=True))
+        payload = {"action": "etkinlestir", "_selected_action": ids, "index": "0"}
+        self.client.force_login(User.objects.create(username="staff", is_staff=True))
+        self.assertEqual(self.client.post(url, payload).status_code, 403)
+        self.client.force_login(User.objects.create_superuser(username="manager"))
+        self.assertContains(self.client.get(url), "Tüm araçları seç")
+        self.assertContains(self.client.post(url, payload), "örnek katalog")
+        self.assertFalse(cars.filter(aktif=True).exists())
+        payload["confirm"] = "yes"
+        self.client.post(url+"?q=Clio", payload)
+        self.assertEqual(cars.filter(aktif=True).count(), 1)
+        self.client.post(url, payload)
+        self.assertEqual(cars.filter(aktif=True).count(), len(ids))
+        self.client.post(url, dict(payload, action="pasife_al", _selected_action=ids[:1]))
+        self.assertEqual(cars.filter(aktif=False).count(), 1)

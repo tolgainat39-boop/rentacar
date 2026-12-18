@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 from django.contrib import admin, messages
 from django.core import signing
 from django.urls import reverse
+from django.template.response import TemplateResponse
 from django.utils.html import format_html
 
 from .models import Arac, Hesap, Rezervasyon
@@ -27,6 +28,38 @@ class AracAdmin(admin.ModelAdmin):
     search_fields = ("model", "plaka", "detay")
     list_filter = ("aktif", "ornek", "kasa", "yil", "bakim")
     list_editable = ("fiyat", "depozito", "aktif")
+    actions = ["etkinlestir", "pasife_al"]
+
+    @admin.action(description="Seçilen araçları etkinleştir", permissions=["change"])
+    def etkinlestir(self, request, queryset):
+        return self.set_active(request, queryset, True)
+
+    @admin.action(description="Seçilen araçları pasife al", permissions=["change"])
+    def pasife_al(self, request, queryset):
+        return self.set_active(request, queryset, False)
+
+    def set_active(self, request, queryset, active):
+        targets = queryset.filter(aktif=not active)
+        if request.POST.get("confirm") != "yes":
+            items = list(targets.only("pk", "ornek"))
+            if not items:
+                self.message_user(request, "Seçilen araçlar zaten bu durumda.", messages.INFO)
+                return
+            return TemplateResponse(request, "admin/filo/arac/confirm.html", {
+                **self.admin_site.each_context(request),
+                "title": "Araçları etkinleştir" if active else "Araçları pasife al",
+                "items": items,
+                "active": active,
+                "examples": sum(item.ornek for item in items),
+                "action": "etkinlestir" if active else "pasife_al",
+            })
+        with transaction.atomic():
+            cars = list(targets.select_for_update())
+            count = targets.filter(pk__in=[car.pk for car in cars]).update(aktif=active)
+            status = "etkinleştirildi" if active else "pasife alındı"
+            for car in cars:
+                self.log_change(request, car, f"Toplu işlemle {status}.")
+        self.message_user(request, f"{count} araç {status}.")
 
 
 @admin.register(Rezervasyon)

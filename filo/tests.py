@@ -102,6 +102,8 @@ class BookingTests(TestCase):
         link = page.context["link"]
         message = parse_qs(urlsplit(page.context["wa"]).query)["text"][0]
         self.assertIn(link, message)
+        self.assertIn(f"🚗 Araç: {item.arac}\n📋 Rezervasyon: {item.referans}\n💳 Toplam tutar:", message)
+        self.assertTrue(message.endswith(f"Ödeme bağlantınız:\n{link}\n\nİyi yolculuklar dileriz."))
         self.assertEqual(self.client.post(path, {"step": "onayla"}).status_code, 403)
         self.client.post(path, {"step": "iptal"})
         self.assertEqual(self.client.get(urlsplit(link).path).status_code, 404)

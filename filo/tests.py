@@ -4,6 +4,9 @@ from django.utils import timezone
 from .models import Arac, Rezervasyon
 
 
+DRIVER = dict(dogum="1991-03-24", ehliyet_seri="ZX99", ehliyet_sira="00123456")
+
+
 class BookingTests(TestCase):
     def setUp(self):
         self.car = Arac.objects.first()
@@ -15,7 +18,7 @@ class BookingTests(TestCase):
             baslangic=self.today + timedelta(days=start), bitis=self.today + timedelta(days=end)))
         if response.status_code != 302:
             return response
-        return self.client.post("/bilgiler/", dict(isim="Test Kullanıcı", telefon="05551234567", toplam=1), follow=True)
+        return self.client.post("/bilgiler/", dict(isim="Test Kullanıcı", telefon="05551234567", toplam=1, **DRIVER), follow=True)
 
     def test_transmission(self):
         data = dict(arac=self.car.pk, adres="Test", il="Adana", ilce="Seyhan",
@@ -25,7 +28,7 @@ class BookingTests(TestCase):
         for choice in ("Manuel", "Otomatik"):
             self.client.post("/", dict(data, vites=choice))
             self.assertContains(self.client.get("/bilgiler/"), choice)
-            self.client.post("/bilgiler/", {"isim":"Deneme", "telefon":"05551234567"})
+            self.client.post("/bilgiler/", {"isim":"Deneme", "telefon":"05551234567", **DRIVER})
             self.assertEqual(Rezervasyon.objects.latest("pk").vites, choice)
 
     def test_address(self):
@@ -226,3 +229,36 @@ class FleetActionsTests(TestCase):
         self.assertEqual(cars.filter(aktif=True).count(), len(ids))
         self.client.post(url, dict(payload, action="pasife_al", _selected_action=ids[:1]))
         self.assertEqual(cars.filter(aktif=False).count(), 1)
+
+
+class DriverPrivacyTests(TestCase):
+    def test_driver_access(self):
+        from django.contrib.auth.models import Permission, User
+        from django.core import signing
+        from .views import Kisi
+        today = timezone.localdate()
+        contact = dict(isim="Deneme", telefon="05551234567")
+        self.assertFalse(Kisi(contact).is_valid())
+        self.assertIn("dogum", Kisi({**contact, **DRIVER, "dogum":today}).errors)
+        self.client.post("/", dict(arac=Arac.objects.first().pk, adres="Test",
+            il="Adana", ilce="Seyhan", mahalle="Akkapı Mah", vites="Manuel",
+            baslangic=today, bitis=today+timedelta(days=1)))
+        self.client.post("/bilgiler/", {**contact, **DRIVER})
+        item = Rezervasyon.objects.get()
+        self.assertNotIn(b"00123456", item.surucu_verisi)
+        item.durum = "onay"
+        item.save()
+        token = signing.dumps(item.pk, salt="mrt-payment")
+        self.assertNotContains(self.client.get(f"/odeme/{token}/"), "00123456")
+        path = f"/login/admin/filo/rezervasyon/{item.pk}/change/"
+        user = User.objects.create(username="operator", is_staff=True)
+        user.user_permissions.add(Permission.objects.get(codename="view_rezervasyon"))
+        self.client.force_login(user)
+        self.assertNotContains(self.client.get(path), "00123456")
+        user.user_permissions.add(Permission.objects.get(codename="kabis"))
+        page = self.client.get(path)
+        for value in ("00123456", "ZX99", "24.03.1991"):
+            self.assertContains(page, value)
+        item.durum = "iade"
+        item.save()
+        self.assertNotContains(self.client.get(path), "00123456")

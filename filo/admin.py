@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.template.response import TemplateResponse
 from django.utils.html import format_html
 
+from .driver import decrypt_driver
 from .models import Arac, Hesap, Rezervasyon
 
 admin.site.site_header = "EYP Motors • Operasyon"
@@ -99,6 +100,9 @@ class RezervasyonAdmin(admin.ModelAdmin):
         buttons = {key: available[key][2] for key in steps.get(item.durum, [])
                    if key in available} if item and self.has_view_permission(request, item) else {}
         context["steps"] = buttons
+        if (item and item.surucu_verisi and item.durum in ("onay", "kirada")
+                and self.has_view_permission(request, item) and request.user.has_perm("filo.kabis")):
+            context["driver"] = decrypt_driver(item.surucu_verisi)
         if item and item.durum == "bekliyor" and self.has_view_permission(request, item):
             context["blocked"] = item.payment_blocked()
         if request.method == "POST":

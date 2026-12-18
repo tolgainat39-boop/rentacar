@@ -30,7 +30,7 @@
 <label><input type="radio" name="shift-{{ car.pk }}" value="{{ value }}"><span>{{ label }}</span></label>
 {% endif %}{% endfor %}
 </div>
-{% if car.ornek %}<small>Örnek model ve fiyat · Temsili görsel</small>{% endif %}
+{% if not car.fotograf %}<small>Temsili görsel</small>{% endif %}
 <div class="price"><div><b>{{ car.fiyat }} ₺</b> / gün<small>Depozito {{ car.depozito }} ₺</small></div>
 <button data-deposit="{{ car.depozito }}" data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Seç →</button></div></article>
 {% empty %}Şu an kiralanabilir araç yok.{% endfor %}

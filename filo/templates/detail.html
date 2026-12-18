@@ -48,6 +48,7 @@ document.querySelectorAll('.transfer button').forEach(button => {
 {% else %}<aside>Ödeme henüz açık değil. Lütfen çağrı merkezimizle iletişime geçin.</aside>{% endif %}
 {% else %}
 <form method="post"><h2>2 / 2 · Kişisel bilgiler</h2>
+<p>Doğum tarihinizi ve sürücü belgesi bilgilerinizi kiralama kaydınızı KABİS bildirimi için hazırlamak amacıyla istiyoruz. Belge fotoğrafı yüklemeniz gerekmez.</p>
 {% csrf_token %}{{ form.as_div }}
 <p>Ekibimiz araç ve adres uygunluğunu kontrol ettikten sonra ödeme bağlantınızı WhatsApp üzerinden gönderecek. Rezervasyonunuz ödeme kontrolünden sonra onaylanacak.</p>
 <button>Rezervasyon yap</button></form>

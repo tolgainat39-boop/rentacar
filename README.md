@@ -56,3 +56,12 @@ Adres listesi turkey-neighbourhoods 4.0.3 paketindeki PTT verilerinden türetild
 ## 2025–2026 örnek kataloğu
 
 Temiz geliştirme ortamında sh setup.sh sonrasında .venv/bin/python manage.py katalog --demo ile 72 temsili modeli gösterin. Üretimde deploy/KURULUM.md dosyasını izleyin. Örnek fiyat ve özellikler doğrulanmış filo verisi değildir.
+
+## Sürücü bilgileri
+
+Yeni taleplerde doğum tarihi, ehliyet seri ve sıra numarası alınır. Otomatik KABİS bildirimi yapılmaz.
+Onaylı ve kiradaki rezervasyon detaylarını görebilen personele ayrıca filo.kabis izni gerekir.
+Sürücü verileri uygulamanın .secret dosyasından türetilen anahtarla şifrelenir. Anahtarı
+kaybetmeyin veya verileri yeniden şifrelemeden değiştirmeyin. Yedeklere erişimi sınırlandırın.
+İade ve iptalde alanlar gizlenir, otomatik silinmez. Canlıya almadan önce KABİS alanlarını,
+veri toplama aşamasını, KVKK aydınlatmasını ve saklama/imha sürelerini doğrulayın.

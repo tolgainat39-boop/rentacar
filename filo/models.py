@@ -46,6 +46,7 @@ class Arac(models.Model):
 
 
 class Rezervasyon(models.Model):
+    surucu_verisi = models.BinaryField(null=True, editable=False)
     vites = models.CharField("Vites tercihi", max_length=8, blank=True, choices=[("Manuel", "Manuel"), ("Otomatik", "Otomatik")])
     teslim_plaka = models.CharField("Teslim plakası", max_length=15, blank=True, editable=False)
     onek = models.CharField(max_length=3, default="EYP", editable=False)
@@ -80,7 +81,7 @@ class Rezervasyon(models.Model):
         constraints = [models.UniqueConstraint(
             fields=["teslim_plaka"], condition=models.Q(durum="kirada") & ~models.Q(teslim_plaka=""),
             name="tek_aktif_teslim_plakasi")]
-        permissions = [("finance", "Dekont inceleme ve banka onayı"), ("dispatch", "Araç teslim ve iade işlemleri")]
+        permissions = [("kabis", "KABİS sürücü bilgilerini görüntüleyebilir"), ("finance", "Dekont inceleme ve banka onayı"), ("dispatch", "Araç teslim ve iade işlemleri")]
 
     def clean(self):
         if not (self.baslangic and self.bitis and self.arac_id):

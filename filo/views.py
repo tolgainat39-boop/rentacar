@@ -12,6 +12,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
+from django.views.decorators.debug import sensitive_post_parameters
+from .driver import encrypt_driver
 from .models import Arac, Hesap, Rezervasyon
 
 
@@ -56,6 +58,21 @@ class Secim(forms.ModelForm):
 
 
 class Kisi(forms.ModelForm):
+    dogum = forms.DateField(label="Doğum tarihi", widget=forms.DateInput(
+        format="%Y-%m-%d", attrs={"type":"date", "autocomplete":"bday"}))
+    ehliyet_seri = forms.RegexField(label="Ehliyet seri no", regex=r"^[A-Za-z0-9]+$",
+        max_length=12, error_messages={"invalid": "Yalnızca harf ve rakam girin."})
+    ehliyet_sira = forms.RegexField(label="Ehliyet sıra no", regex=r"^[0-9]+$",
+        max_length=16, widget=forms.TextInput(attrs={"inputmode":"numeric"}),
+        error_messages={"invalid": "Sıra numarasını rakamlarla girin."})
+
+    def clean_dogum(self):
+        birth = self.cleaned_data["dogum"]
+        if birth >= timezone.localdate():
+            raise forms.ValidationError("Geçerli bir doğum tarihi girin.")
+        return birth
+
+
     class Meta:
         model = Rezervasyon
         fields = ["isim", "telefon"]
@@ -76,6 +93,7 @@ def home(request):
                                          "receipt": request.session.pop("receipt", None)})
 
 
+@sensitive_post_parameters()
 @never_cache
 def kisi(request):
     if "secim" not in request.session:
@@ -94,6 +112,7 @@ def kisi(request):
         item.depozito = car.depozito
         form = Kisi(request.POST if request.method == "POST" else None, instance=item)
         if form.is_valid():
+            item.surucu_verisi = encrypt_driver(form.cleaned_data)
             form.save()
             del request.session["secim"]
             request.session["receipt"] = f"{item.referans} · Onay bekliyor. Ekibimiz uygunluğu kontrol edip sizinle iletişime geçecek."

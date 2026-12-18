@@ -21,7 +21,7 @@
 <div class="line">
 <a href="{{ detail }}"><strong>{{ r.referans }} · {{ r.isim }}</strong><br>{{ r.arac }} · {{ r.baslangic }}<br>{{ r.get_durum_display }}</a>
 {% if perms.filo.change_rezervasyon and d.bank_ready and not r.payment_blocked and r.durum == "bekliyor" %}
-<form method="post" action="{{ detail }}">{% csrf_token %}<button name="step" value="on_onay">Ön onay ver ve link hazırla</button></form>
+<form method="post" action="{{ detail }}">{% csrf_token %}<button name="step" value="on_onay">Ödeme bağlantısı oluştur</button></form>
 {% elif perms.filo.change_rezervasyon and d.bank_ready and not r.payment_blocked and r.durum == "odeme" %}
 <a class="cta" href="{{ detail }}">Ödeme bağlantısı →</a>
 {% else %}<a href="{{ detail }}">Detay →</a>{% endif %}

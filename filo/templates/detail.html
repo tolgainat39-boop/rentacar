@@ -9,6 +9,13 @@
 <p><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>{{ item.baslangic|date:"j M Y" }} → {{ item.bitis|date:"j M Y" }}</p>
 {% if not payment %}<p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{{ item.adres }}</p>{% else %}<p>{{ item.referans }} · {{ item.get_durum_display }}</p>{% endif %}
 </div>
+{% if payment %}
+<h3>Kiralayan bilgileri</h3>
+<dl class="bill">
+<div><dt>Ad soyad</dt><dd>{{ item.isim }}</dd></div>
+<div><dt>Telefon</dt><dd>+90 ••• ••• {{ item.telefon|slice:"-4:" }}</dd></div>
+</dl>
+{% endif %}
 <dl class="bill">
 <div><dt>Kira bedeli</dt><dd>{{ item.toplam|floatformat:"0g" }} ₺</dd></div>
 <div><dt>Depozito</dt><dd>{{ item.depozito|floatformat:"0g" }} ₺</dd></div>

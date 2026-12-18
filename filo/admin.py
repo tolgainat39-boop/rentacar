@@ -76,7 +76,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
 
     @admin.display(description="İşlem")
     def operation(self, item):
-        label = {"bekliyor": "Ön onay ve ödeme", "odeme": "Ödeme bağlantısı",
+        label = {"bekliyor": "Ödeme bağlantısı oluştur", "odeme": "Ödeme bağlantısı",
                  "dekont": "Dekont durumu"}.get(item.durum, "Detay")
         return format_html('<a class="eyp-action" href="{}">{}</a>',
                            reverse("admin:filo_rezervasyon_change", args=[item.pk]), label)
@@ -171,7 +171,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
         else:
             self.message_user(request, "Durum, tarih veya araç uygun değil.", messages.WARNING)
 
-    @admin.action(description="Ön onay ver ve ödeme bağlantısını hazırla", permissions=["change"])
+    @admin.action(description="Ödeme bağlantısı oluştur", permissions=["change"])
     def on_onay(self, request, queryset):
         if not Hesap.objects.filter(aktif=True).exists():
             self.message_user(request, "Önce bir banka hesabı etkinleştirin.", messages.ERROR)

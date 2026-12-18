@@ -24,7 +24,12 @@ class HesapAdmin(admin.ModelAdmin):
 
 @admin.register(Arac)
 class AracAdmin(admin.ModelAdmin):
-    exclude = ("guc",)
+    fieldsets = (
+        ("Araç", {"fields": ("model", "detay", "fotograf", "aktif")}),
+        ("Fiyatlandırma", {"fields": ("fiyat", "depozito")}),
+        ("Özellikler", {"fields": ("yil", "kasa", "motor", "koltuk", "bagaj", "donanim")}),
+        ("Filo ve bakım", {"fields": ("plaka", "kilometre", "bakim", "ornek")}),
+    )
     list_display = ("model", "plaka", "kilometre", "bakim", "fiyat", "depozito", "aktif")
     search_fields = ("model", "plaka", "detay")
     list_filter = ("aktif", "ornek", "kasa", "yil", "bakim")
@@ -103,6 +108,16 @@ class RezervasyonAdmin(admin.ModelAdmin):
 
     def get_fields(self, request, obj=None):
         return self.fields if self.has_finance_permission(request) else self.fields[:-1]
+
+    def get_fieldsets(self, request, obj=None):
+        payment = ["toplam", "depozito", "tutar"]
+        if self.has_finance_permission(request):
+            payment.extend(["yuklendi", "belge"])
+        return [
+            ("Müşteri", {"fields": ("isim", "telefon", "adres")}),
+            ("Kiralama", {"fields": ("arac", "vites", "teslim_plaka", "baslangic", "bitis")}),
+            ("Ödeme", {"fields": payment}),
+        ]
 
     def change_view(self, request, object_id, form_url="", extra_context=None):
         item = self.get_object(request, object_id)

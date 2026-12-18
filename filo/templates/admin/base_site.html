@@ -18,3 +18,23 @@ setInterval(updateAlerts,15000)
 {% endif %}
 {% endblock %}
 {% block extrastyle %}{{ block.super }}{% load static %}<link rel="stylesheet" href="{% static 'eyp/admin.css' %}?v=pay3">{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block usertools %}
+{% if has_permission %}
+<nav class="eyp-nav" aria-label="Yönetim">
+<a href="{% url 'admin:index' %}">Özet</a>
+{% if perms.filo.view_rezervasyon %}<a href="{% url 'admin:filo_rezervasyon_changelist' %}">Rezervasyonlar</a>{% endif %}
+{% if perms.filo.view_arac %}<a href="{% url 'admin:filo_arac_changelist' %}">Araçlar</a>{% endif %}
+<details><summary>Menü</summary><div>
+{% if perms.filo.change_mesaj %}<a href="{% url 'admin:filo_mesaj_change' 1 %}">WhatsApp mesajını düzenle</a>{% endif %}
+{% for app in available_apps %}{% for model in app.models %}{% if model.admin_url and model.object_name != "Arac" and model.object_name != "Rezervasyon" %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% endif %}{% endfor %}{% endfor %}
+<a href="/">Siteyi aç</a>
+{% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Şifre değiştir</a>{% endif %}
+<form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button>Çıkış yap</button></form>
+</div></details></nav>
+{% endif %}
+{% endblock %}
+{% block responsive %}{{ block.super }}{% load static %}
+<link rel="stylesheet" href="{% static 'eyp/panel.css' %}">
+<script defer src="{% static 'eyp/panel.js' %}"></script>
+{% endblock %}

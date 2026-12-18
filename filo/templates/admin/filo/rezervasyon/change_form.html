@@ -1,11 +1,11 @@
 {% extends "admin/change_form.html" %}
 {% block form_top %}
-{% if driver %}
+{% if driver %}<details><summary>Sürücü bilgilerini göster</summary>
 <fieldset class="module aligned"><h2>KABİS · Sürücü bilgileri</h2>
 <div class="form-row">Doğum tarihi <b>{{ driver.dogum }}</b></div>
 <div class="form-row">Ehliyet seri no <b>{{ driver.ehliyet_seri }}</b></div>
 <div class="form-row">Ehliyet sıra no <b>{{ driver.ehliyet_sira }}</b></div>
-</fieldset>
+</fieldset></details>
 {% endif %}
 {% if delivery_error %}
 <p role="alert"><strong>{{ delivery_error }}</strong></p>
@@ -29,7 +29,7 @@ Aracı bugün erken teslim ettiğimi onaylıyorum. Planlanan tarihler ve ücret 
 {% elif not link %}<p>Ön onay verdiğinizde 48 saat geçerli link burada görünecek.</p>
 {% endif %}
 {% elif original.durum == "dekont" %}<p>Dekont alındı. Banka kontrolü bekleniyor. Yeni ödeme bağlantısı kapalı.</p>
-{% else %}<p>Bu durumdaki rezervasyon için ödeme bağlantısı kapalı.</p>{% endif %}
+{% endif %}
 {% if link %}
 <label for="wa-draft"><strong>WhatsApp mesajı · Bu gönderim için düzenle</strong></label>
 <textarea id="wa-draft" rows="6" maxlength="2000">{{ wa_message }}</textarea>

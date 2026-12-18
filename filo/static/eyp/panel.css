@@ -1,0 +1,95 @@
+:root,html[data-theme]{
+ color-scheme:light;--body-bg:#f5f6f9;--body-fg:#293447;--body-quiet-color:#526075;--body-loud-color:#162237;
+ --darkened-bg:#f6f8fb;--selected-bg:#f1f4f9;--selected-row:#fff1e9;--hairline-color:#edf0f4;--border-color:#dae0ea;
+ --header-bg:white;--header-color:#273548;--header-link-color:#243147;--breadcrumbs-bg:#fff;--breadcrumbs-fg:#697489;--breadcrumbs-link-fg:#405069;
+ --link-fg:#33445e;--link-hover-color:#ad1836;--link-selected-fg:#a71130;--primary:#34455d;--secondary:#263550;
+ --button-bg:#283952;--button-hover-bg:#182638;--default-button-bg:#be1837;--object-tools-bg:#32435b;
+ --font-family-primary:system-ui,sans-serif
+}
+body{font-size:15px}
+#header{overflow:visible;flex-wrap:wrap;padding:14px 5%;border-bottom:1px solid #edf0f5}
+#branding img{width:78px;padding:0}
+.eyp-nav{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600}
+.eyp-nav a,.eyp-nav summary,.eyp-nav button{display:block;padding:11px 14px;border:0;border-radius:11px;font:inherit;cursor:pointer;background:white;color:#33445e}
+.eyp-nav summary:after{content:" ⌄"}
+.eyp-nav a[aria-current],.eyp-nav a:hover,.eyp-nav summary:hover{background:#fff0f2;color:#ad1836!important}
+.eyp-nav details{position:relative}
+.eyp-nav details div{position:absolute;right:0;top:110%;width:235px;background:white;padding:8px;box-shadow:0 10px 40px #1d29412b;border-radius:16px;z-index:1000}
+.eyp-nav button{color:#ad1836}
+div.breadcrumbs{padding:12px 5%;font-size:13px}
+#content:not(:has(.ops)){width:min(1160px,92%);margin:32px auto;padding:0;box-sizing:border-box}
+#content h1{font-weight:700;letter-spacing:-.035em;font-size:clamp(22px,3vw,30px);overflow-wrap:anywhere}
+#content h2{letter-spacing:-.015em}
+#content .module,.paybox,.submit-row,#content #changelist-filter,#content .results,body.login #container{
+ background:white;border:1px solid #e6eaf1;border-radius:17px;box-shadow:0 4px 16px #24345104}
+#content .module h2,#content .module caption,#changelist-filter h2{background:#f9fafc;color:#253349;border-radius:16px 16px 0 0;font-size:16px;font-weight:650;padding:16px 20px;text-transform:none;letter-spacing:0}
+#content .module caption a{color:#253349}
+#content .form-row{padding:16px 20px}
+#content .aligned label{color:#455369;font-size:14px}
+#content input:not([type=checkbox],[type=radio],[type=hidden]),#content select,#content textarea,#content .button,.object-tools a,.submit-row a{border-radius:10px;min-height:39px;max-width:100%;box-sizing:border-box}
+#content input:not([type=submit],[type=checkbox],[type=radio],[type=button]),#content select,#content textarea{background:white;border:1px solid #d6deea;color:#1f3046;padding:9px}
+#content input:focus,#content textarea:focus{outline:2px solid #7c9ecc}
+#content .object-tools a{padding:10px 15px;text-transform:none;letter-spacing:0;font-size:14px;background-image:none}
+#content #changelist{background:none;border:none;box-shadow:none}
+#content #toolbar,#content .actions,#content .paginator{border:0;background:transparent;padding:10px 0}
+#content #changelist-filter[hidden]{display:none}
+#content #changelist-filter{align-self:flex-start;margin-top:10px}
+#content .filter-toggle{padding:10px 16px}
+#content table{background:white}
+#content thead th{background:#f8f9fc;text-transform:none;font-size:13px}
+#content tbody td,#content tbody th{padding:14px 12px;font-size:14px;vertical-align:middle}
+#content tbody tr:hover{background:#f7f9fc}
+#content .results{overflow:auto}
+#content .paybox{padding:22px;border-left:4px solid #16876f}
+#content .paybox h2{background:none;padding:0}
+#content .paybox a.button{color:white}
+.ops .metrics{gap:8px;margin:18px 0}
+.ops .metrics a{padding:14px}
+.ops .metrics b{font-size:26px}
+.ops .money{background:#fff;color:#263550}
+.ops .money small,.ops .money p{color:#596680}
+.ops .money h2{font-size:25px}
+.ops .line a.cta,.ops .line button{background:#e8f7f2;color:#146854}
+.ops .line a.cta:hover,.ops .line button:hover{background:#d1f0e5}
+.ops .cols form input{min-width:0}
+body.login #container{margin:10vh auto;max-width:92%;width:410px;min-width:0}
+body.login #header{justify-content:center;padding:30px}
+body.login #content{width:88%;margin:20px auto}
+body.login #content .form-row{padding:8px 0}
+body.login #content .submit-row{background:none;border:0;padding:10px 0;display:block}
+body.login input[type=submit]{width:100%;background:#bd1233}
+@media(max-width:900px){
+ #header{justify-content:center}
+ .eyp-nav{width:100%;justify-content:center;gap:0;font-size:13px}
+ .eyp-nav a,.eyp-nav summary{padding:11px 7px}
+ #content .form-row{padding:13px}
+ #content #changelist{flex-direction:column}
+ #content #changelist-filter{order:-1;width:100%;margin:10px 0;flex:auto;box-sizing:border-box}
+ #content .changelist-form-container{width:100%}
+ #content #result_list,#result_list tbody,#result_list thead{display:block}
+ #result_list tr{display:block;padding:12px;border-bottom:5px solid #f2f4f8}
+ #content #result_list thead th:not(.action-checkbox-column){display:none}
+ #content #result_list tbody :is(td,th){display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:normal;padding:8px;text-align:right;border:none;overflow-wrap:anywhere}
+ #result_list tbody :is(td,th):before{content:attr(data-label);color:#61708a;font-size:12px;text-align:left}
+ #result_list td input[type=number]{width:125px}
+ #content .object-tools{float:none;margin:10px 0;display:flex;flex-wrap:wrap}
+ #content .actions select{width:100%}
+}
+#changelist-form:not(:has(.action-select:checked)) .actions{display:none}
+#content #changelist-filter[hidden]{display:none!important}
+#content .module.aligned{overflow:visible}
+#content .module.aligned h2{grid-column:1/-1}
+#content .module.aligned .form-row{min-width:0;overflow-wrap:anywhere}
+#content .module .readonly{overflow-wrap:anywhere}
+#content .module.aligned input[type=text]{max-width:100%}
+#content .module.aligned .flex-container{min-width:0}
+#content details>summary{cursor:pointer}
+#content .paybox + .module{margin-top:16px}
+@media(max-width:900px){
+ #content #result_list thead tr{border:0;padding:0}
+ #content #result_list thead th.action-checkbox-column{display:flex;align-items:center;gap:10px;width:auto;padding:12px}
+ #content .action-checkbox-column:after{content:"Sayfadakileri seç"}
+ #content .action-checkbox:before{content:"Seç"!important}
+ #content #result_list tbody tr{margin-bottom:8px}
+ #content #changelist-form .actions{flex-wrap:wrap}
+}

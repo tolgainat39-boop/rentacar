@@ -7,10 +7,7 @@
 {% operations request as d %}
 <div class="ops">
 <div class="bar"><div><small>{{ d.today|date:"j F Y · l" }}</small><h1>Günlük işlemler</h1></div>
-<div class="shortcuts">
-{% if perms.filo.change_mesaj %}<a href="{% url 'admin:filo_mesaj_change' 1 %}">WhatsApp mesajını düzenle</a>{% endif %}
-{% if perms.filo.view_hesap %}<a href="{% url 'admin:filo_hesap_changelist' %}">Banka hesapları</a>{% endif %}
-{% if perms.filo.add_arac %}<a class="cta" href="{% url 'admin:filo_arac_add' %}">＋ Araç ekle</a>{% endif %}</div></div>
+{% if perms.filo.add_arac %}<a class="cta" href="{% url 'admin:filo_arac_add' %}">＋ Araç ekle</a>{% endif %}</div>
 {% if perms.filo.view_rezervasyon %}
 <div class="metrics">{% for key,title,count in d.cards %}
 <a href="/login/admin/filo/rezervasyon/?durum__exact={{ key }}"><span class="state {{ key }}">{{ title }}</span><b>{{ count }}</b></a>
@@ -30,7 +27,7 @@
 {% else %}<a href="{{ detail }}">Detay →</a>{% endif %}
 </div>
 {% empty %}<p>Henüz rezervasyon yok.</p>{% endfor %}</section>
-<section><div class="bar"><h2>Teslim ve iade</h2>
+</div><div><section><div class="bar"><h2>Teslim ve iade</h2>
 <form method="get"><a href="?gun={{ d.prev|date:'Y-m-d' }}" aria-label="Önceki gün">←</a>
 <input type="date" name="gun" aria-label="Tarih" value="{{ d.day|date:'Y-m-d' }}"><button>Göster</button>
 <a href="?gun={{ d.next|date:'Y-m-d' }}" aria-label="Sonraki gün">→</a></form></div>
@@ -40,7 +37,6 @@
 {% if perms.filo.view_arac %}<details><summary>Kiralamaya açık araç kayıtları ({{ d.free|length }})</summary>
 {% for car in d.free %}<a class="line" href="/login/admin/filo/arac/{{ car.pk }}/change/">{{ car }} · {{ car.plaka|default:"Plaka girilmedi" }}</a>{% endfor %}</details>{% endif %}</section>
 
-</div><div>
 {% if perms.filo.finance %}<section class="money"><small>{{ d.day|date:"F Y" }} · Onaylı kiralamalar</small>
 <h2>{{ d.rent }} ₺</h2>Depozito toplamı · {{ d.deposits }} ₺<p>Alış tarihine göre hesaplanır.</p></section>{% endif %}
 {% endif %}
@@ -48,8 +44,6 @@
 <p>Geciken ve 14 gün içindeki bakımlar</p>
 {% for car in d.service %}<a class="line" href="/login/admin/filo/arac/{{ car.pk }}/change/">{{ car }} {{ car.plaka|default:"" }}<b>{{ car.bakim }}</b></a>
 {% empty %}Yaklaşan bakım kaydı yok.{% endfor %}</section>{% endif %}
-<section><details><summary>Diğer yönetim işlemleri</summary>
-{% for app in app_list %}{% for model in app.models %}{% if model.admin_url %}<a class="line" href="{{ model.admin_url }}">{{ model.name }} <span>→</span></a>{% endif %}{% endfor %}{% endfor %}</details></section>
 {% if perms.filo.view_rezervasyon %}</div></div>{% endif %}
 </div>
 {% endblock %}

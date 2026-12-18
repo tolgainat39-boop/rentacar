@@ -11,7 +11,7 @@ from django.template.response import TemplateResponse
 from django.utils.html import format_html
 
 from .driver import decrypt_driver
-from .models import Arac, Hesap, Rezervasyon
+from .models import Arac, Hesap, Rezervasyon, Mesaj
 
 admin.site.site_header = "EYP Motors • Operasyon"
 admin.site.site_title = "EYP Motors"
@@ -130,7 +130,8 @@ class RezervasyonAdmin(admin.ModelAdmin):
         if item and item.durum == "odeme" and context.get("ready") and not context["blocked"]:
             token = signing.dumps(item.pk, salt="mrt-payment")
             url = request.build_absolute_uri(reverse("payment", args=[token]))
-            text = f"Merhaba, EYP Motors {item.referans} rezervasyonunuz için 48 saat geçerli özel ödeme bağlantınız {url}"
+            text = Mesaj.objects.get(pk=1).render(item, url)
+            context["wa_message"] = text
             context["link"] = url
             context["wa"] = "https://wa.me/90" + item.telefon[-10:] + "?" + urlencode({"text": text})
         return super().change_view(request, object_id, form_url, context)
@@ -209,3 +210,12 @@ class RezervasyonAdmin(admin.ModelAdmin):
             rows.writerow([r.pk, r.arac_id, r.baslangic, r.bitis, r.toplam, r.depozito,
                            r.tutar, r.get_durum_display()])
         return response
+
+
+@admin.register(Mesaj)
+class MesajAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

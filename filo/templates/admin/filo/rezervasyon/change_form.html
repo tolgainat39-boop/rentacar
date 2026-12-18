@@ -24,12 +24,24 @@
 {% elif original.durum == "dekont" %}<p>Dekont alındı. Banka kontrolü bekleniyor. Yeni ödeme bağlantısı kapalı.</p>
 {% else %}<p>Bu durumdaki rezervasyon için ödeme bağlantısı kapalı.</p>{% endif %}
 {% if link %}
-<p><a class="button" target="_blank" rel="noreferrer" href="{{ wa }}">WhatsApp ile ödeme linkini paylaş</a>
+<label for="wa-draft"><strong>WhatsApp mesajı · Bu gönderim için düzenle</strong></label>
+<textarea id="wa-draft" rows="6" maxlength="2000">{{ wa_message }}</textarea>
+{% if perms.filo.change_mesaj %}<a href="{% url 'admin:filo_mesaj_change' 1 %}">Kalıcı mesaj şablonunu düzenle →</a>{% endif %}
+<p><a id="wa-open" class="button" target="_blank" rel="noreferrer" href="{{ wa }}">WhatsApp ile ödeme linkini paylaş</a>
 <a href="{{ link }}" target="_blank" rel="noreferrer">Ödeme sayfası ↗</a></p>
 <p>48 saat geçerli bağlantı • Alıcı {{ original.telefon }} · WhatsApp açıldığında mesajı kontrol edip Gönder’e basın.</p>
 <input id="payment-url" readonly aria-label="Ödeme bağlantısı" onclick="this.select()" value="{{ link }}">
 <button type="button" class="button" id="copy-payment">Linki kopyala</button>
 <script>
+const draft = document.getElementById("wa-draft");
+const send = document.getElementById("wa-open");
+const destination = new URL(send.href);
+draft.addEventListener("input", () => {
+  const link = document.getElementById("payment-url").value;
+  const message = draft.value.trim();
+  destination.searchParams.set("text", message.includes(link) ? message : message + "\n" + link);
+  send.href = destination.href;
+});
 document.getElementById("copy-payment").onclick = async function () {
   const field = document.getElementById("payment-url");
   field.select();

@@ -106,6 +106,30 @@ class BookingTests(TestCase):
         self.client.post(path, {"step": "iptal"})
         self.assertEqual(self.client.get(urlsplit(link).path).status_code, 404)
 
+    def test_message_template(self):
+        from django.contrib.auth import get_user_model
+        from urllib.parse import parse_qs, urlsplit
+        from .models import Hesap, Mesaj
+
+        self.book(1, 3)
+        item = Rezervasyon.objects.get()
+        Hesap.objects.create(alici="Test", iban="TEST", aktif=True)
+        self.client.force_login(get_user_model().objects.create_superuser(username="editor"))
+        edit = "/login/admin/filo/mesaj/1/change/"
+        self.assertContains(self.client.get("/login/admin/"), edit)
+        for bad in ("Eksik", "{link} {link}", "{isim.pk} {link}"):
+            self.assertEqual(self.client.post(edit, {"metin": bad}).status_code, 200)
+        text = "İyi günler {isim} & EYP\n{rezervasyon} {arac} {tutar} {link}"
+        self.assertEqual(self.client.post(edit, {"metin": text}).status_code, 302)
+        self.assertEqual(Mesaj.objects.get().metin, text)
+        path = f"/login/admin/filo/rezervasyon/{item.pk}/change/"
+        page = self.client.post(path, {"step": "on_onay"}, follow=True)
+        message = parse_qs(urlsplit(page.context["wa"]).query)["text"][0]
+        self.assertEqual(message, page.context["wa_message"])
+        self.assertIn("İyi günler Test Kullanıcı & EYP", message)
+        self.assertIn(item.referans, message)
+        self.assertIn(page.context["link"], message)
+
     def test_payment(self):
         from django.contrib.auth import get_user_model
         from django.test import Client
@@ -193,6 +217,7 @@ class OperationsTests(TestCase):
         from django.contrib.admin.models import LogEntry
         self.client.force_login(self.staff["Çağrı merkezi"])
         self.assertNotContains(self.client.get("/login/admin/"), "Onaylı kiralamalar")
+        self.assertEqual(self.client.get("/login/admin/filo/mesaj/1/change/").status_code, 403)
         self.assertNotContains(self.client.get(self.path), "Görüntüle")
         self.assertEqual(self.client.get(f"/dekont/{self.r.pk}/").status_code, 404)
         self.assertEqual(self.client.post(self.path, {"step":"onayla"}).status_code, 403)

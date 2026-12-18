@@ -111,3 +111,28 @@ class Hesap(models.Model):
 
     def __str__(self):
         return self.alici
+
+
+class Mesaj(models.Model):
+    metin = models.TextField(
+        "WhatsApp mesajı", max_length=1200,
+        default="Merhaba {isim},\n\nEYP Motors {rezervasyon} rezervasyonunuz için 48 saat geçerli özel ödeme bağlantınız\n{link}",
+        help_text="Kullanılabilir alanlar: {isim}, {rezervasyon}, {arac}, {tutar}, {link}. Linki bir kez ekleyin.",
+    )
+
+    class Meta:
+        verbose_name = "WhatsApp mesajı"
+        verbose_name_plural = "WhatsApp mesajı"
+
+    def __str__(self):
+        return "Ödeme mesajı"
+
+    def clean(self):
+        import re
+        rest = re.sub(r"\{(isim|rezervasyon|arac|tutar|link)\}", "", self.metin)
+        if self.metin.count("{link}") != 1 or "{" in rest or "}" in rest:
+            raise ValidationError({"metin": "Geçerli alanları kullanın ve {link} alanını bir kez ekleyin."})
+
+    def render(self, item, url):
+        return self.metin.format(isim=item.isim, rezervasyon=item.referans,
+                                 arac=str(item.arac), tutar=f"{item.tutar:,} ₺".replace(",", "."), link=url)

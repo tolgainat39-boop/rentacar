@@ -6,11 +6,14 @@
 {% block content %}
 {% operations request as d %}
 <div class="ops">
-<div class="bar"><div><small>EYP Motors &nbsp; / &nbsp; OPERASYON</small><h1>Kontrol paneli</h1></div>
-{% if perms.filo.add_arac %}<a class="cta" href="{% url 'admin:filo_arac_add' %}">＋ Araç ekle</a>{% endif %}</div>
+<div class="bar"><div><small>{{ d.today|date:"j F Y · l" }}</small><h1>Günlük işlemler</h1></div>
+<div class="shortcuts">
+{% if perms.filo.change_mesaj %}<a href="{% url 'admin:filo_mesaj_change' 1 %}">WhatsApp mesajını düzenle</a>{% endif %}
+{% if perms.filo.view_hesap %}<a href="{% url 'admin:filo_hesap_changelist' %}">Banka hesapları</a>{% endif %}
+{% if perms.filo.add_arac %}<a class="cta" href="{% url 'admin:filo_arac_add' %}">＋ Araç ekle</a>{% endif %}</div></div>
 {% if perms.filo.view_rezervasyon %}
 <div class="metrics">{% for key,title,count in d.cards %}
-<a href="/login/admin/filo/rezervasyon/?durum__exact={{ key }}"><span>{{ title }}</span><b>{{ count }}</b></a>
+<a href="/login/admin/filo/rezervasyon/?durum__exact={{ key }}"><span class="state {{ key }}">{{ title }}</span><b>{{ count }}</b></a>
 {% endfor %}</div>
 <form class="search" action="/login/admin/filo/rezervasyon/"><input name="q" placeholder="Müşteri, telefon, plaka veya kayıt no" aria-label="Rezervasyon ara"><button>Ara</button></form>
 <div class="cols"><div>
@@ -19,7 +22,7 @@
 {% for r in d.latest %}
 {% url 'admin:filo_rezervasyon_change' r.pk as detail %}
 <div class="line">
-<a href="{{ detail }}"><strong>{{ r.referans }} · {{ r.isim }}</strong><br>{{ r.arac }} · {{ r.baslangic }}<br>{{ r.get_durum_display }}</a>
+<a href="{{ detail }}"><strong>{{ r.referans }} · {{ r.isim }}</strong><br>{{ r.arac }} · {{ r.baslangic }}<br><span class="state {{ r.durum }}">{{ r.get_durum_display }}</span> · {{ r.tutar|floatformat:"0g" }} ₺</a>
 {% if perms.filo.change_rezervasyon and d.bank_ready and not r.payment_blocked and r.durum == "bekliyor" %}
 <form method="post" action="{{ detail }}">{% csrf_token %}<button name="step" value="on_onay">Ödeme bağlantısı oluştur</button></form>
 {% elif perms.filo.change_rezervasyon and d.bank_ready and not r.payment_blocked and r.durum == "odeme" %}
@@ -45,8 +48,8 @@
 <p>Geciken ve 14 gün içindeki bakımlar</p>
 {% for car in d.service %}<a class="line" href="/login/admin/filo/arac/{{ car.pk }}/change/">{{ car }} {{ car.plaka|default:"" }}<b>{{ car.bakim }}</b></a>
 {% empty %}Yaklaşan bakım kaydı yok.{% endfor %}</section>{% endif %}
-<section><h2>Yönetim</h2>
-{% for app in app_list %}{% for model in app.models %}{% if model.admin_url %}<a class="line" href="{{ model.admin_url }}">{{ model.name }} <span>→</span></a>{% endif %}{% endfor %}{% endfor %}</section>
+<section><details><summary>Diğer yönetim işlemleri</summary>
+{% for app in app_list %}{% for model in app.models %}{% if model.admin_url %}<a class="line" href="{{ model.admin_url }}">{{ model.name }} <span>→</span></a>{% endif %}{% endfor %}{% endfor %}</details></section>
 {% if perms.filo.view_rezervasyon %}</div></div>{% endif %}
 </div>
 {% endblock %}

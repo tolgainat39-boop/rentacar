@@ -1,16 +1,21 @@
 {% extends "base.html" %}
 {% block body %}
-<main class="wrap"><section>
+<main class="wrap"><section class="summary">
 {% include "photo.html" with car=item.arac %}
 <h2>{{ item.arac }}</h2>
 <p>{{ item.arac.yil }} · {{ item.arac.kasa }}{% if item.vites %} · {{ item.vites }}{% endif %}</p>
 {% include "specs.html" with car=item.arac %}
-{% if item.arac.ornek %}<small>Örnek araç ve fiyat bilgileri</small>{% endif %}
-<p>{{ item.baslangic }} → {{ item.bitis }}</p>
-{% if not payment %}<p>{{ item.adres }}</p>{% else %}<p>{{ item.referans }} · {{ item.get_durum_display }}</p>{% endif %}
-<p>Kira bedeli {{ item.toplam }} ₺</p><p>Depozito {{ item.depozito }} ₺</p>
-<h2>Toplam {{ item.tutar }} ₺</h2>
-{% if not payment %}<a href="/">← Seçimi değiştir</a>{% endif %}
+<div class="itinerary">
+<p><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>{{ item.baslangic|date:"j M Y" }} → {{ item.bitis|date:"j M Y" }}</p>
+{% if not payment %}<p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{{ item.adres }}</p>{% else %}<p>{{ item.referans }} · {{ item.get_durum_display }}</p>{% endif %}
+</div>
+<dl class="bill">
+<div><dt>Kira bedeli</dt><dd>{{ item.toplam|floatformat:"0g" }} ₺</dd></div>
+<div><dt>Depozito</dt><dd>{{ item.depozito|floatformat:"0g" }} ₺</dd></div>
+<div class="grand"><dt>Toplam</dt><dd>{{ item.tutar|floatformat:"0g" }} ₺</dd></div>
+</dl>
+{% if not payment %}<a class="edit-choice" href="/#booking">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg>Seçimi değiştir</a>{% endif %}
 </section>
 {% if payment %}
 {% if form %}

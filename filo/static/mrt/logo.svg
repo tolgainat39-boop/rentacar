@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 78" role="img" aria-label="MRT Rent a Car">
-<g fill="#dc102d" transform="translate(12 2) skewX(-12)">
-<path d="M0 52V0h22l13 26L48 0h22v52H52V24L39 49h-9L18 24v28Z"/>
-<path fill-rule="evenodd" d="M76 52V0h40q22 0 22 18 0 13-13 17l16 17h-24l-14-16h-8v16Zm19-39v11h16q8 0 8-6t-8-5Z"/>
-<path d="M139 0h59v15h-20v37h-19V15h-20Z"/>
-</g>
-<text x="3" y="75" font-family="Arial,sans-serif" font-weight="bold" font-size="16" letter-spacing="4" textLength="192" lengthAdjust="spacingAndGlyphs" fill="#24262c">RENT A CAR</text></svg>

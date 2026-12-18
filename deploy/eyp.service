@@ -1,0 +1,23 @@
+[Unit]
+Description=EYP Motors uygunotocar.com
+After=network.target
+
+[Service]
+User=eypweb
+Group=eypweb
+WorkingDirectory=/opt/eyp
+Environment=EYP_LIVE=1
+Environment=EYP_DATA=/var/lib/eyp
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/eyp/.venv/bin/gunicorn --no-control-socket --workers 2 --bind 127.0.0.1:18761 --timeout 60 config.wsgi:application
+Restart=on-failure
+RestartSec=4
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/eyp
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

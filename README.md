@@ -1,4 +1,4 @@
-# MRT
+# EYP Motors
 
 Türkçe araç kiralama geliştirme uygulaması. Python 3.12 ve SQLite ile test edildi.
 
@@ -9,8 +9,8 @@ sh setup.sh
 .venv/bin/python manage.py runserver 127.0.0.1:3000 --insecure --noreload
 ```
 
-İlk kurulum üç örnek araç oluşturur. Her kayıt tek bir aracı temsil eder.
-Yönetici hesabını kendi terminalinizde oluşturun. /admin/ üzerinden araç ekleyebilir,
+İlk kurulum üç örnek araç oluşturur. Her model kaydı birden fazla kiralamada kullanılabilir. Araç adedi otomatik sınırlandırılmaz.
+Yönetici hesabını kendi terminalinizde oluşturun. /login/admin/login üzerinden araç ekleyebilir,
 fiyat değiştirebilir, araçları pasife alabilir ve rezervasyonları telefonla arayabilirsiniz.
 İade günü yeni kiralamaya açıktır. Rezervasyon silmek kaydı kalıcı olarak kaldırır.
 
@@ -25,7 +25,7 @@ Banka hesaplarında doğru hesap sahibini ve TR IBAN numarasını girip tek hesa
 Bekleyen kaydı açın, numarayı kontrol edip WhatsApp mesajını gönderin.
 Bağlantı oluşturulduğu andan itibaren 48 saat geçerlidir. Sayfayı yeniden açmak
 yeni bağlantı üretir. Eski bağlantılar süreleri dolana kadar geçerlidir.
-İptal edilen kaydın bağlantısı kapanır. Bekleyen kayıtlar manuel iptale kadar aracı tutar.
+İptal edilen kaydın bağlantısı kapanır. Aynı tarihlere birden fazla talep alınır. Aynı model için her talep ayrı ödeme ve onay alabilir. Teslimde gerçek plakayı girin. İade edilmemiş plakayla tekrar teslim yapılamaz. Bağlantı süresinin dolması kaydı otomatik iptal etmez.
 
 Ödeme tutarı kira ve depozitonun toplamıdır. Yüklenen JPEG/PNG kayıtları
 veritabanında tutulur. Panelde üst bildirimden inceleme kuyruğunu açın.
@@ -34,11 +34,11 @@ Canlı kullanım için HTTPS alan adını ALLOWED_HOSTS içine ekleyin, ters pro
 üzerinde dosya boyutunu sınırlayın ve ödeme bağlantılarını erişim günlüklerinden çıkarın.
 Yerel bağlantılar müşteri cihazlarında çalışmaz.
 
-## MRT operasyon paneli
+## EYP Motors operasyon paneli
 
 Kurulum üç personel grubu oluşturur. Mevcut grupların izinlerini değiştirmez.
 İlk yönetici için proje klasöründe `.venv/bin/python manage.py createsuperuser`
-çalıştırın. /admin/ üzerinden her çalışana ayrı kullanıcı açın, personel durumunu
+çalıştırın. /login/admin/login üzerinden her çalışana ayrı kullanıcı açın, personel durumunu
 etkinleştirin ve görevine uygun grubu atayın. Süper kullanıcı tüm izinlere sahiptir.
 
 - Çağrı merkezi müşteri ve rezervasyon arar, WhatsApp bağlantısını açar ve dekont gelmeden talebi iptal edebilir.
@@ -50,3 +50,9 @@ kiralanabilir. Aynı araç fiilen kiradayken ikinci teslim engellenir. Bakım uy
 aracı otomatik kapatmaz. Gerektiğinde araç listesinden pasife alın.
 Kira özeti alış ayına göre hesaplanır. Bankadan otomatik mutabakat veya para
 iadesi yapılmaz. Durum değişiklikleri rezervasyon geçmişinde görünür.
+
+Adres listesi turkey-neighbourhoods 4.0.3 paketindeki PTT verilerinden türetildi (MIT, filo/data/LICENSE). İlçe içinde aynı isimli yerleşimler tek seçenek olarak gösterilir. Veri yereldir, otomatik güncellenmez.
+
+## 2025–2026 örnek kataloğu
+
+Temiz geliştirme ortamında sh setup.sh sonrasında .venv/bin/python manage.py katalog --demo ile 72 temsili modeli gösterin. Üretimde deploy/KURULUM.md dosyasını izleyin. Örnek fiyat ve özellikler doğrulanmış filo verisi değildir.

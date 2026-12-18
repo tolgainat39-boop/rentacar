@@ -33,9 +33,7 @@ def operations(request):
         Q(baslangic=day) | Q(bitis=day)).order_by("baslangic", "pk")
     data["late"] = orders.filter(durum="kirada", bitis__lt=today).order_by("bitis")
     if user.has_perm("filo.view_arac"):
-        busy = orders.exclude(durum__in=["iptal", "iade"]).filter(
-            Q(baslangic__lte=day, bitis__gt=day) | Q(durum="kirada", bitis__lt=today))
-        data["free"] = cars.exclude(pk__in=busy.values("arac_id")).order_by("model")
+        data["free"] = cars.order_by("model")
     if user.has_perm("filo.finance"):
         paid = orders.filter(durum__in=["onay", "kirada", "iade"],
                              baslangic__month=day.month, baslangic__year=day.year)

@@ -4,7 +4,7 @@ from django.db import transaction
 
 
 class Command(BaseCommand):
-    help = "Eksik MRT personel gruplarını oluşturur, mevcut rolleri değiştirmez."
+    help = "Eksik EYP personel gruplarını oluşturur, mevcut rolleri değiştirmez."
 
     @transaction.atomic
     def handle(self, **options):
@@ -13,7 +13,7 @@ class Command(BaseCommand):
             "Finans": ["finance"],
             "Filo": ["dispatch", "add_arac", "change_arac"],
         }.items():
-            group, created = Group.objects.get_or_create(name="MRT · " + name)
+            group, created = Group.objects.get_or_create(name="EYP · " + name)
             if created:
                 for code in ["view_rezervasyon", "view_arac", *extra]:
                     group.permissions.add(Permission.objects.get(

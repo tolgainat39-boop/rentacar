@@ -11,8 +11,8 @@ from django.utils.html import format_html
 
 from .models import Arac, Hesap, Rezervasyon
 
-admin.site.site_header = "MRT • Operasyon"
-admin.site.site_title = "MRT"
+admin.site.site_header = "EYP Motors • Operasyon"
+admin.site.site_title = "EYP Motors"
 
 
 @admin.register(Hesap)
@@ -22,19 +22,20 @@ class HesapAdmin(admin.ModelAdmin):
 
 @admin.register(Arac)
 class AracAdmin(admin.ModelAdmin):
+    exclude = ("guc",)
     list_display = ("model", "plaka", "kilometre", "bakim", "fiyat", "depozito", "aktif")
     search_fields = ("model", "plaka", "detay")
-    list_filter = ("aktif", "bakim")
+    list_filter = ("aktif", "ornek", "kasa", "yil", "bakim")
     list_editable = ("fiyat", "depozito", "aktif")
 
 
 @admin.register(Rezervasyon)
 class RezervasyonAdmin(admin.ModelAdmin):
-    list_display = ("id", "isim", "telefon", "arac", "baslangic", "bitis", "tutar", "durum", "belge")
-    list_filter = ("durum", "arac", "baslangic", "bitis")
+    list_display = ("id", "isim", "telefon", "arac", "vites", "teslim_plaka", "baslangic", "bitis", "tutar", "durum", "belge")
+    list_filter = ("durum", "vites", "arac", "baslangic", "bitis")
     ordering = ("-yuklendi", "-pk")
-    search_fields = ("isim", "telefon", "adres", "arac__plaka", "arac__model", "=id")
-    readonly_fields = fields = ("isim", "telefon", "adres", "arac", "baslangic", "bitis",
+    search_fields = ("isim", "telefon", "adres", "teslim_plaka", "arac__plaka", "arac__model", "=id")
+    readonly_fields = fields = ("isim", "telefon", "adres", "arac", "vites", "teslim_plaka", "baslangic", "bitis",
                                 "toplam", "depozito", "tutar", "durum", "yuklendi", "belge")
     actions = ["onayla", "iptal", "reddet", "teslim", "iade", "rapor"]
 
@@ -65,16 +66,18 @@ class RezervasyonAdmin(admin.ModelAdmin):
         buttons = {key: available[key][2] for key in steps.get(item.durum, [])
                    if key in available} if item and self.has_view_permission(request, item) else {}
         context["steps"] = buttons
+        if item and item.durum == "bekliyor" and self.has_view_permission(request, item):
+            context["blocked"] = item.payment_blocked()
         if request.method == "POST":
             key = request.POST.get("step")
             if key not in buttons:
                 return HttpResponseForbidden()
             getattr(self, key)(request, self.get_queryset(request).filter(pk=item.pk))
             return HttpResponseRedirect(request.path)
-        if item and item.durum == "bekliyor" and self.has_change_permission(request, item):
+        if item and item.durum == "bekliyor" and self.has_change_permission(request, item) and not context.get("blocked"):
             token = signing.dumps(item.pk, salt="mrt-payment")
             url = request.build_absolute_uri(reverse("payment", args=[token]))
-            text = f"Merhaba, MRT-{item.pk} rezervasyonunuz için 48 saat geçerli özel ödeme bağlantınız {url}"
+            text = f"Merhaba, EYP Motors {item.referans} rezervasyonunuz için 48 saat geçerli özel ödeme bağlantınız {url}"
             context["link"] = url
             context["wa"] = "https://wa.me/90" + item.telefon[-10:] + "?" + urlencode({"text": text})
             context["ready"] = Hesap.objects.filter(aktif=True).exists()
@@ -90,14 +93,25 @@ class RezervasyonAdmin(admin.ModelAdmin):
     def transition(self, request, queryset, before, after):
         count = 0
         for item in queryset.select_for_update().filter(durum__in=before):
+            if after == "onay" and item.payment_blocked():
+                continue
             if after == "kirada":
                 if not item.baslangic <= timezone.localdate() < item.bitis:
                     continue
-                if Rezervasyon.objects.filter(arac=item.arac, durum="kirada").exists():
+                raw = request.POST.get("plaka") or item.arac.plaka or ""
+                plate = "".join(raw.upper().split()).replace("-", "")
+                if not plate.isalnum() or not 4 <= len(plate) <= 15:
+                    self.message_user(request, "Rezervasyon detayında geçerli bir plaka girin.", messages.ERROR)
+                    continue
+                if Rezervasyon.objects.filter(teslim_plaka=plate, durum="kirada").exists():
+                    self.message_user(request, f"{plate} hâlâ kirada.", messages.ERROR)
+                    continue
+                item.teslim_plaka = plate
+                if not item.arac.aktif:
                     continue
             previous = item.get_durum_display()
             item.durum = after
-            item.save(update_fields=["durum"])
+            item.save(update_fields=["durum", "teslim_plaka"])
             self.log_change(request, item, f"{previous} → {item.get_durum_display()}")
             count += 1
         if count:
@@ -128,7 +142,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
     @admin.action(description="Seçilen kayıtların mali dökümünü indir (CSV)", permissions=["finance"])
     def rapor(self, request, queryset):
         response = HttpResponse(content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = 'attachment; filename="mrt.csv"'
+        response["Content-Disposition"] = 'attachment; filename="eyp.csv"'
         response.write("\ufeff")
         rows = csv.writer(response, delimiter=";")
         rows.writerow(["No", "Araç ID", "Alış", "İade", "Kira", "Depozito", "Toplam", "Durum"])

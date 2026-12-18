@@ -1,8 +1,8 @@
 {% extends "admin/base_site.html" %}
 {% block branding %}
-{% load static %}<a href="/admin/"><img src="{% static 'mrt/logo.svg' %}" width="96" alt="MRT"></a>
+{% load static %}<a href="/login/admin/"><img src="{% static 'eyp/logo.svg' %}" width="96" alt="EYP Motors"></a>
 {% if perms.filo.view_rezervasyon and perms.filo.finance %}
-<a id="alerts" aria-live="polite" style="background:#ffd467;color:#202020;padding:6px;border-radius:5px" hidden href="/admin/filo/rezervasyon/?durum__exact=dekont"></a>
+<a id="alerts" aria-live="polite" style="background:#ffd467;color:#202020;padding:6px;border-radius:5px" hidden href="/login/admin/filo/rezervasyon/?durum__exact=dekont"></a>
 <script>
 async function updateAlerts(){
  const link=document.getElementById('alerts')
@@ -17,4 +17,4 @@ setInterval(updateAlerts,15000)
 </script>
 {% endif %}
 {% endblock %}
-{% block extrastyle %}{{ block.super }}{% load static %}<link rel="stylesheet" href="{% static 'mrt/admin.css' %}">{% endblock %}
+{% block extrastyle %}{{ block.super }}{% load static %}<link rel="stylesheet" href="{% static 'eyp/admin.css' %}">{% endblock %}

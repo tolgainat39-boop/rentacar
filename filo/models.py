@@ -6,6 +6,25 @@ from django.utils import timezone
 
 class Arac(models.Model):
     model = models.CharField(max_length=80)
+    yil = models.CharField("Model yılı", max_length=12, blank=True)
+    kasa = models.CharField("Kasa", max_length=32, blank=True)
+    koltuk = models.PositiveSmallIntegerField("Koltuk sayısı", null=True, blank=True)
+    bagaj = models.PositiveIntegerField("Bagaj (litre)", null=True, blank=True)
+    motor = models.CharField("Motor", max_length=64, blank=True)
+    guc = models.PositiveSmallIntegerField("Güç (bg)", null=True, blank=True)
+    donanim = models.CharField("Donanım", max_length=240, blank=True)
+    ornek = models.BooleanField("Örnek katalog verisi", default=False)
+
+    @property
+    def yakit(self):
+        return self.detay.removesuffix(" · Manuel").removesuffix(" · Otomatik")
+
+    @property
+    def sprite(self):
+        index = {"Hatchback": self.pk % 4, "Sedan": 4 + self.pk % 4,
+                 "SUV": 8 + self.pk % 4, "MPV": 12, "Minibüs": 13,
+                 "Station wagon": 15}.get(self.kasa, 14)
+        return f"{index % 4 * 100 / 3}% {index // 4 * 100 / 3}%"
     plaka = models.CharField(max_length=15, blank=True, null=True, unique=True)
     kilometre = models.PositiveIntegerField(default=0)
     bakim = models.DateField("Sonraki bakım", blank=True, null=True)
@@ -27,6 +46,14 @@ class Arac(models.Model):
 
 
 class Rezervasyon(models.Model):
+    vites = models.CharField("Vites tercihi", max_length=8, blank=True, choices=[("Manuel", "Manuel"), ("Otomatik", "Otomatik")])
+    teslim_plaka = models.CharField("Teslim plakası", max_length=15, blank=True, editable=False)
+    onek = models.CharField(max_length=3, default="EYP", editable=False)
+
+    @property
+    def referans(self):
+        return f"{self.onek}-{self.pk}"
+
     arac = models.ForeignKey(Arac, on_delete=models.PROTECT, verbose_name="Araç")
     isim = models.CharField("Ad soyad", max_length=90)
     telefon = models.CharField(max_length=13, validators=[
@@ -46,10 +73,13 @@ class Rezervasyon(models.Model):
         return self.toplam + self.depozito
 
     def __str__(self):
-        return f"MRT-{self.pk} · {self.arac}"
+        return f"{self.referans} · {self.arac}"
 
     class Meta:
         verbose_name_plural = "Rezervasyonlar"
+        constraints = [models.UniqueConstraint(
+            fields=["teslim_plaka"], condition=models.Q(durum="kirada") & ~models.Q(teslim_plaka=""),
+            name="tek_aktif_teslim_plakasi")]
         permissions = [("finance", "Dekont inceleme ve banka onayı"), ("dispatch", "Araç teslim ve iade işlemleri")]
 
     def clean(self):
@@ -57,9 +87,9 @@ class Rezervasyon(models.Model):
             return
         if self.baslangic < timezone.localdate() or self.bitis <= self.baslangic:
             raise ValidationError("Alış bugünden önce olamaz. İade için daha sonraki bir gün seçin.")
-        if Rezervasyon.objects.filter(arac_id=self.arac_id, baslangic__lt=self.bitis,
-                                     bitis__gt=self.baslangic).exclude(durum__in=["iptal", "iade"]).exclude(pk=self.pk).exists():
-            raise ValidationError("Bu araç seçtiğiniz tarihlerde dolu.")
+
+    def payment_blocked(self):
+        return not self.arac.aktif or self.baslangic < timezone.localdate()
 
 
 class Hesap(models.Model):

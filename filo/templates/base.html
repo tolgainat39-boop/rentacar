@@ -1,15 +1,40 @@
 {% load static %}<!doctype html>
 <html lang="tr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MRT Rent a Car | Türkiye genelinde araç kiralama</title>
-<link rel="stylesheet" href="{% static 'mrt/site.css' %}">
+<title>{% block title %}{% endblock %}EYP Motors Rent a Car | Türkiye genelinde araç kiralama</title>
+<link rel="stylesheet" href="{% static 'eyp/site.css' %}">
 </head><body>
 <header><nav class="wrap">
-<a href="/"><img width="115" src="{% static 'mrt/logo.svg' %}" alt="MRT Rent a Car"></a>
-<a href="/#booking">Araç kiralama</a><a href="/#filo">Araçlarımız</a>
-<span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc102d" stroke-width="2"><path d="M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12Z"/><circle cx="12" cy="10" r="3"/></svg>81 ilde teslimat</span>
-</nav></header>
+<a href="/"><img width="115" src="{% static 'eyp/logo.svg' %}" alt="EYP Motors Rent a Car"></a>
+<button id="menu-toggle" type="button" aria-expanded="false" aria-controls="links" aria-label="Menü">
+<span></span><span></span><span></span></button>
+<div id="links"><a href="/#booking">Araç kiralama</a><a href="/#filo">Araçlarımız</a>
+<a href="/hakkimizda/">Hakkımızda</a><a href="/sss/">SSS</a>
+</div></nav></header>
+<script>
+const toggle = document.getElementById('menu-toggle')
+function setMenu(open) {
+ toggle.setAttribute('aria-expanded', String(open))
+}
+toggle.onclick = () => setMenu(toggle.getAttribute('aria-expanded') !== 'true')
+document.addEventListener('click', event => {
+ if (!toggle.contains(event.target)) setMenu(false)
+})
+document.addEventListener('keydown', event => {
+ if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+  setMenu(false)
+  toggle.focus()
+ }
+})
+document.addEventListener('focusin', event => {
+ if (!event.target.closest('nav')) setMenu(false)
+})
+</script>
 {% if receipt %}<aside class="wrap" role="status">{{ receipt }}</aside>{% endif %}
 {% block body %}{% endblock %}
-<footer class="wrap">© MRT Rent a Car <a href="/admin/">Personel girişi</a></footer>
+<footer class="wrap company">
+<div><strong>EYP MOTORS RENT A CAR OTOMOTİV LİMİTED ŞİRKETİ</strong>
+<address>MAHMUTBEY MAH. GAZİ MUSTAFA KEMAL CAD. NO: 8-10 İÇ KAPI NO: 21 BAĞCILAR/İSTANBUL</address>
+<div class="registry"><span>Ticaret Sicil No <b>1028957</b></span><span>MERSİS No <b>0383096813000001</b></span><span>Vergi No <b>3830968130</b></span></div></div>
+</footer>
 </body></html>

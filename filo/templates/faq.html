@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Sıkça sorulan sorular · {% endblock %}
+{% block body %}
+<div class="wrap info">
+<h1>Sıkça sorulan sorular</h1>
+<h2>Rezervasyon ve teslimat</h2>
+<details open><summary>Hangi adreslere araç isteyebilirim?</summary>
+<p>81 ilde tüm aktif araçlar için talep alıyoruz. İl, ilçe ve mahalleyi seçtikten sonra sokak, bina ve varsa daire numarasını yazın. Teslimat saatini ve varsa ek ücreti ödeme öncesinde ekibimizle netleştirin.</p></details>
+<details><summary>Listede gördüğüm araç kesin olarak ayrıldı mı?</summary>
+<p>Listeden araç seçerek talep oluşturursunuz. Aynı tarihler için başka talepler de alınabilir. Ekibimiz uygunluğu kontrol eder. Rezervasyonunuz, ödeme kontrolü sonrası durumunuz “Onaylandı” olarak değiştiğinde kesinleşir.</p></details>
+<details><summary>Yaş ve ehliyet koşulları nelerdir?</summary>
+<p>Seçtiğiniz araç için asgari yaş, ehliyet sınıfı ve sürücülük süresi koşullarını ödeme yapmadan önce çağrı merkezinden öğrenin. Teslimde kimliğinizi ve geçerli sürücü belgenizi hazır bulundurun.</p></details>
+<details><summary>Aracı başka biri kullanabilir mi?</summary>
+<p>Ek sürücüyü teslimden önce bildirin. Aracı yalnızca kiralama sözleşmesinde yetkilendirilen sürücüler kullansın.</p></details>
+<h2>Ödeme ve depozito</h2>
+<details><summary>Kira ve depozito nasıl hesaplanır?</summary>
+<p>Günlük fiyatı alış ve iade tarihleri arasındaki gün sayısıyla çarparız. Örneğin pazartesi alıp çarşamba iade edeceğiniz araç için iki günlük kira hesaplanır. Araç kartındaki depozito toplam tutara bir kez eklenir.</p></details>
+<details><summary>Ödemeyi nasıl yaparım?</summary>
+<p>Çağrı merkezi WhatsApp üzerinden 48 saat geçerli bir bağlantı gönderir. Araç, tarih, toplam tutar ve banka alıcısını kontrol edin. Bilgiler uyuşmuyorsa ödeme yapmayın. Havale açıklamasına rezervasyon numaranızı yazın. Banka şifrenizi veya SMS kodunuzu paylaşmayın.</p></details>
+<details><summary>Dekontu yükleyince ne olur?</summary>
+<p>Ödeme sayfasından en fazla 5 MB boyutunda JPEG veya PNG yükleyin. Finans ekibi banka hareketini inceler. Sonucu bağlantı geçerli olduğu sürece aynı sayfadan görebilirsiniz.</p></details>
+<details><summary>Depozito ne zaman iade edilir?</summary>
+<p>İade süresini, hangi durumlarda kesinti olabileceğini ve iade yöntemini ödeme öncesi yazılı olarak teyit edin. Aracı iade ederken teslim tutanağının bir kopyasını saklayın.</p></details>
+<h2>Kullanım ve iade</h2>
+<details><summary>Kilometre, yakıt ve sigorta koşullarını nereden öğrenebilirim?</summary>
+<p>Kilometre sınırını, aşım bedelini, yakıt seviyesini ve hasar güvencesinin kapsamını sözleşmeden kontrol edin. Teslim sırasında mevcut hasarları, kilometreyi ve yakıt seviyesini tutanağa kaydettirin.</p></details>
+<details><summary>Tarihi değiştirmek veya rezervasyonu iptal etmek istiyorum. Ne yapmalıyım?</summary>
+<p>Rezervasyon numaranızla çağrı merkezine ulaşın. Yeni tarih, varsa fiyat farkı ve iade koşulları için yazılı yanıt isteyin. Değişiklik onaylanana kadar mevcut tarihleri esas alın.</p></details>
+<a href="/#booking">Araç seçimine dön →</a>
+</div>
+{% endblock %}

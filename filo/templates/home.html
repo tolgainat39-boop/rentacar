@@ -1,35 +1,127 @@
 {% extends "base.html" %}{% block body %}
-<div class="hero"><div class="wrap"><h1>Türkiye’nin her yerine<br>araç teslimatı</h1>
-<p>Aracınızı seçin, adresinize getirelim.</p></div></div>
+<div class="hero"><div class="wrap"><h1>Yolculuğunuz<br>kapınızda başlasın.</h1>
+<p>Aracınızı seçin, adresinize getirelim.</p><a href="#filo">Araçları keşfet <span>↓</span></a></div></div>
 <div class="wrap">
 <form method="post" id="booking">
 <h2>Araç kirala</h2>
+<p>Model ve vites tercihinizi ödeme öncesinde teyit ediyoruz.</p>
 {% csrf_token %}{{ form.non_field_errors }}
 <div class="row">{% for field in form %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
 <button>Devam et &nbsp; →</button></div>
+<div id="address-error" role="alert" hidden>Adresler yüklenemedi. <button type="button">Tekrar dene</button></div>
 <output aria-live="polite"></output>
 </form>
-<section id="filo"><h2>Araçlarımız</h2><div class="cards">
+<section id="filo"><div class="fleet-title"><h2>Araçlarımız</h2><span id="count" aria-live="polite"></span></div>
+<div class="filters">
+<input type="search" id="search" aria-label="Model ara" placeholder="Marka veya model ara">
+<select id="bodyType" aria-label="Kasa tipi"><option value="">Tüm kasalar</option></select>
+<select id="fuel" aria-label="Yakıt"><option value="">Tüm yakıtlar</option></select>
+<select id="seats" aria-label="Koltuk"><option value="">Tüm koltuklar</option><option value="5">5 koltuk</option><option value="7">7+ koltuk</option></select>
+<button type="button" id="reset">Temizle</button>
+</div><div class="cards">
 {% for car in cars %}
-<article><h3>{{ car.model }}</h3><small>{{ car.detay }}</small>
+<article data-kasa="{{ car.kasa }}" data-seats="{{ car.koltuk|default:0 }}" data-fuel="{{ car.yakit }}">
+<div class="badges"><span>{{ car.kasa }}</span><span>{{ car.yil }}</span></div>
+<h3>{{ car.model }}</h3>
 {% include "photo.html" %}
+{% include "specs.html" %}
+<div class="shift" role="group" aria-label="{{ car.model }} vites tercihi">
+{% for value,label in form.fields.vites.choices %}{% if value %}
+<label><input type="radio" name="shift-{{ car.pk }}" value="{{ value }}"><span>{{ label }}</span></label>
+{% endif %}{% endfor %}
+</div>
+{% if car.ornek %}<small>Örnek model ve fiyat · Temsili görsel</small>{% endif %}
 <div class="price"><div><b>{{ car.fiyat }} ₺</b> / gün<small>Depozito {{ car.depozito }} ₺</small></div>
 <button data-deposit="{{ car.depozito }}" data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Seç →</button></div></article>
 {% empty %}Şu an kiralanabilir araç yok.{% endfor %}
-</div></section></div>
+</div><button type="button" id="more" hidden>Daha fazla araç göster ↓</button></section></div>
 <script>
 const form=document.querySelector('form'), fields=form.elements
+const {il, ilce, mahalle} = fields
+const addressError = document.getElementById('address-error')
+let districts = {}
+let version = 0
+function populate(select, names, selected) {
+ select.length = 1
+ for (const name of names) select.add(new Option(name, name))
+ select.value = names.includes(selected) ? selected : ''
+ select.disabled = !names.length
+}
+async function loadCity(city, district = '', area = '') {
+ const current = ++version
+ addressError.hidden = true
+ populate(ilce, [])
+ populate(mahalle, [])
+ if (!city) return
+ try {
+  const response = await fetch("{% url 'adresler' %}?il=" + encodeURIComponent(city))
+  if (!response.ok) throw Error()
+  const data = await response.json()
+  if (current !== version) return
+  districts = data
+  populate(ilce, Object.keys(data), district)
+  populate(mahalle, districts[ilce.value] || [], area)
+ } catch {
+  if (current === version) addressError.hidden = false
+ }
+}
+il.onchange = () => loadCity(il.value)
+ilce.onchange = () => populate(mahalle, districts[ilce.value] || [])
+addressError.querySelector('button').onclick = il.onchange
+loadCity(il.value, ilce.value, mahalle.value)
 function quote(){
  const car=document.querySelector('[data-id="'+fields.arac.value+'"]')
  const days=(fields.bitis.valueAsNumber-fields.baslangic.valueAsNumber)/86400000
  form.querySelector('output').value=car && days>0 ? days+' gün · '+(days*car.dataset.price).toLocaleString('tr-TR')+' ₺ kira + '+car.dataset.deposit+' ₺ depozito = '+(days*car.dataset.price+Number(car.dataset.deposit)).toLocaleString('tr-TR')+' ₺':''
 }
 document.querySelectorAll('article button').forEach(button=>button.onclick=()=>{
+ const preference = button.closest('article').querySelector('input:checked')
  fields.arac.value=button.dataset.id
+ if (preference) fields.vites.value=preference.value
  quote()
  form.scrollIntoView({block:'center'})
- fields.baslangic.focus({preventScroll:true})
+ const next = fields.vites.value ? fields.baslangic : fields.vites
+ next.focus({preventScroll:true})
 })
 form.oninput=quote
 quote()
+const cards = Array.from(document.querySelectorAll('.cards article'))
+const [search, bodyType, fuel, seats] = document.querySelectorAll('.filters input,.filters select')
+const more = document.getElementById('more')
+let limit = 9
+const normalize = value => value.toLowerCase().replaceAll('ı','i').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+for (const name of new Set(cards.map(c=>c.dataset.kasa).filter(Boolean).sort())) bodyType.add(new Option(name,name))
+for (const name of new Set(cards.map(c=>c.dataset.fuel).filter(Boolean).sort())) fuel.add(new Option(name,name))
+function syncPreference(){
+ const choice = document.querySelector('input[name="shift-'+fields.arac.value+'"][value="'+fields.vites.value+'"]')
+ if (choice) choice.checked=true
+}
+fields.vites.onchange=syncPreference
+fields.arac.onchange=syncPreference
+syncPreference()
+document.querySelector('.cards').onchange=event=>{
+ if (event.target.name==='shift-'+fields.arac.value) fields.vites.value=event.target.value
+}
+function filterCars(){
+ let count=0
+ for (const card of cards){
+  const data=card.dataset
+  const matches=normalize(card.querySelector('h3').textContent).includes(normalize(search.value.trim()))
+   && (!bodyType.value || data.kasa===bodyType.value)
+   && (!fuel.value || data.fuel===fuel.value)
+   && (!seats.value || (seats.value==='7' ? Number(data.seats)>=7 : data.seats==='5'))
+  if(matches) count++
+  card.hidden=!matches || count>limit
+ }
+ more.hidden=count<=limit
+ document.getElementById('count').textContent=count ? count+' araç' : 'Eşleşen araç yok'
+}
+document.querySelector('.filters').oninput=()=>{limit=9; filterCars()}
+document.getElementById('reset').onclick=()=>{
+ for(const el of [search,bodyType,fuel,seats]) el.value=''
+ limit=9
+ filterCars()
+}
+more.onclick=()=>{limit+=9; filterCars()}
+filterCars()
 </script>{% endblock %}

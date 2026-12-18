@@ -10,17 +10,19 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = Path(os.environ.get("EYP_DATA", BASE_DIR))
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = (BASE_DIR / '.secret').read_text().strip()
+SECRET_KEY = (DATA_DIR / '.secret').read_text().strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
@@ -76,7 +78,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': DATA_DIR / 'db.sqlite3',
     }
 }
 
@@ -125,6 +127,16 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Serialize availability checks and writes on SQLite.
 DATABASES['default']['OPTIONS'] = {'transaction_mode': 'IMMEDIATE'}
 
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = DATA_DIR / "media"
 MEDIA_URL = "/media/"
 SECURE_REFERRER_POLICY = "same-origin"
+
+STATIC_ROOT = BASE_DIR / "staticfiles"
+if os.environ.get("EYP_LIVE") == "1":
+    ALLOWED_HOSTS = ["uygunotocar.com", "www.uygunotocar.com"]
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")

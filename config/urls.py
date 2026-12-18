@@ -18,12 +18,22 @@ from django.contrib import admin
 from django.urls import path
 
 from filo import views
+from django.views.generic import TemplateView
+# Keep Django's admin namespace and generate the exact slashless login URL.
+routes, app_name, namespace = admin.site.urls
+admin_routes = [
+    path("login", route.callback, name="login") if getattr(route, "name", None) == "login" else route
+    for route in routes
+]
 urlpatterns = [
     path("", views.home),
+    path("hakkimizda/", TemplateView.as_view(template_name="about.html")),
+    path("sss/", TemplateView.as_view(template_name="faq.html")),
+    path("adresler/", views.adresler, name="adresler"),
     path("bilgiler/", views.kisi, name="kisi"),
     path("odeme/<str:token>/", views.payment, name="payment"),
     path("arac/<int:pk>/", views.photo),
     path("bildirim/", views.receipts),
     path("dekont/<int:pk>/", views.receipts),
-    path('admin/', admin.site.urls),
+    path("login/admin/", (admin_routes, app_name, namespace)),
 ]

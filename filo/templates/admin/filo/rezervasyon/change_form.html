@@ -1,6 +1,11 @@
 {% extends "admin/change_form.html" %}
 {% block form_top %}
+{% if "teslim" in steps %}
+<p><label for="plaka">Teslim edilecek aracın plakası</label>
+<input id="plaka" name="plaka" required maxlength="15" value="{{ original.arac.plaka|default:'' }}"></p>
+{% endif %}
 {% for key,label in steps.items %}<button class="button" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}
+{% if blocked %}<p>Ödeme kapalı. Tarihi ve araç durumunu kontrol edin.</p>{% endif %}
 {% if link %}
 {% if ready %}
 <p><a class="button" target="_blank" rel="noreferrer" href="{{ wa }}">WhatsApp mesajını aç</a>

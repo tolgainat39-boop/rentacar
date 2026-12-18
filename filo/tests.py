@@ -10,18 +10,60 @@ class BookingTests(TestCase):
         self.today = timezone.localdate()
 
     def book(self, start, end):
-        response = self.client.post("/", dict(arac=self.car.pk, adres="Test adresi İstanbul",
+        response = self.client.post("/", dict(arac=self.car.pk, vites="Manuel", adres="Test Sokak 1",
+            il="Adana", ilce="Seyhan", mahalle="Akkapı Mah",
             baslangic=self.today + timedelta(days=start), bitis=self.today + timedelta(days=end)))
         if response.status_code != 302:
             return response
         return self.client.post("/bilgiler/", dict(isim="Test Kullanıcı", telefon="05551234567", toplam=1), follow=True)
 
+    def test_transmission(self):
+        data = dict(arac=self.car.pk, adres="Test", il="Adana", ilce="Seyhan",
+                    mahalle="Akkapı Mah", baslangic=self.today, bitis=self.today+timedelta(days=2))
+        for invalid in ("", "Geçersiz"):
+            self.assertIn("vites", self.client.post("/", dict(data, vites=invalid)).context["form"].errors)
+        for choice in ("Manuel", "Otomatik"):
+            self.client.post("/", dict(data, vites=choice))
+            self.assertContains(self.client.get("/bilgiler/"), choice)
+            self.client.post("/bilgiler/", {"isim":"Deneme", "telefon":"05551234567"})
+            self.assertEqual(Rezervasyon.objects.latest("pk").vites, choice)
+
+    def test_address(self):
+        districts = self.client.get("/adresler/", {"il": "Adana"}).json()
+        self.assertIn("Akkapı Mah", districts["Seyhan"])
+        data = dict(arac=self.car.pk, vites="Manuel", il="Ankara", ilce="Seyhan", mahalle="Akkapı Mah",
+                    adres="Test", baslangic=self.today, bitis=self.today + timedelta(days=1))
+        self.assertIn("ilce", self.client.post("/", data).context["form"].errors)
+        self.assertIn("mahalle", self.client.post("/", dict(data, il="Adana", mahalle="X")).context["form"].errors)
+        self.book(0, 2)
+        self.assertEqual(Rezervasyon.objects.get().adres, "Adana, Seyhan, Akkapı Mah, Test Sokak 1")
+
     def test_price_and_overlap(self):
         self.assertContains(self.book(0, 2), "Onay bekliyor")
         self.assertEqual(Rezervasyon.objects.get().toplam, self.car.fiyat * 2)
-        self.assertContains(self.book(1, 3), "dolu")
+        self.assertContains(self.book(1, 3), "Onay bekliyor")
         self.assertContains(self.book(2, 3), "Onay bekliyor")
-        self.assertEqual(Rezervasyon.objects.count(), 2)
+        self.assertEqual(Rezervasyon.objects.count(), 3)
+        first, second, third = Rezervasyon.objects.order_by("pk")
+        self.assertFalse(first.payment_blocked())
+        self.assertFalse(second.payment_blocked())
+        second.durum = "iptal"
+        second.save()
+        self.assertFalse(third.payment_blocked())
+
+    def test_overlapping_payment_page(self):
+        from django.core import signing
+        from .models import Hesap
+        Hesap.objects.create(alici="Test", iban="TEST-IBAN", aktif=True)
+        self.book(0, 2)
+        self.book(0, 2)
+        first, second = Rezervasyon.objects.order_by("pk")
+        token = signing.dumps(second.pk, salt="mrt-payment")
+        url = f"/odeme/{token}/"
+        self.assertContains(self.client.get(url), "TEST-IBAN")
+        first.durum = "kirada"
+        first.save()
+        self.assertContains(self.client.get(url), "TEST-IBAN")
 
     def test_invalid_dates_and_inactive(self):
         self.book(-1, 1)
@@ -45,13 +87,22 @@ class BookingTests(TestCase):
         self.assertEqual(item.tutar, self.car.fiyat * 2 + self.car.depozito)
         staff = Client()
         staff.force_login(get_user_model().objects.create_superuser(username="demo"))
-        path = f"/admin/filo/rezervasyon/{item.pk}/change/"
+        path = f"/login/admin/filo/rezervasyon/{item.pk}/change/"
         self.assertContains(staff.get(path), "etkinleştirin")
         Hesap.objects.create(alici="Test", iban="TEST", aktif=True)
         page = staff.get(path)
         self.assertContains(page, "wa.me/905551234567")
         url = page.context["link"].split("testserver")[1]
         self.assertContains(self.client.get(url), "Havale")
+        payment = self.client.get(url)
+        self.assertContains(payment, f"EYP-{item.pk}")
+        self.assertContains(payment, "0383096813000001")
+        self.assertContains(payment, "3830968130")
+        self.assertContains(payment, "1028957")
+        self.assertContains(payment, "Manuel")
+        self.assertNotContains(payment, " bg")
+        self.assertContains(payment, "Finans Direktörü · Ad soyad</small><b>Test</b>")
+        self.assertContains(payment, ">Kopyala</button>", count=4)
         self.assertEqual(self.client.get(url.replace("odeme/", "odeme/x")).status_code, 404)
         with patch("django.core.signing.time.time", return_value=9999999999):
             self.assertEqual(self.client.get(url).status_code, 404)
@@ -61,12 +112,12 @@ class BookingTests(TestCase):
         upload = SimpleUploadedFile("x.png", data.getvalue())
         self.assertContains(self.client.post(url, {"belge": upload}, follow=True), "alındı")
         self.assertEqual(staff.get("/bildirim/").json()["count"], 1)
-        self.assertContains(staff.get("/admin/"), "updateAlerts")
+        self.assertContains(staff.get("/login/admin/"), "updateAlerts")
         receipt = f"/dekont/{item.pk}/"
         self.assertEqual(self.client.get(receipt).status_code, 302)
         self.assertEqual(staff.get(receipt)["Content-Type"], "image/jpeg")
         self.assertNotContains(self.client.post(url, {}), "Dekontu gönder")
-        staff.post("/admin/filo/rezervasyon/", {"action":"onayla", "_selected_action":item.pk})
+        staff.post("/login/admin/filo/rezervasyon/", {"action":"onayla", "_selected_action":item.pk})
         self.assertContains(self.client.get(url), "onaylandı")
         self.assertEqual(staff.get("/bildirim/").json()["count"], 0)
 
@@ -79,32 +130,76 @@ class OperationsTests(TestCase):
         self.staff = {}
         for name in ("Finans", "Filo", "Çağrı merkezi"):
             user = User.objects.create(username=name, is_staff=True)
-            user.groups.add(Group.objects.get(name="MRT · " + name))
+            user.groups.add(Group.objects.get(name="EYP · " + name))
             self.staff[name] = user
         today = timezone.localdate()
         self.r = Rezervasyon.objects.create(arac=Arac.objects.first(), isim="Örnek",
             baslangic=today, bitis=today+timedelta(days=2), toplam=2500,
             durum="dekont", dekont=b"test", yuklendi=timezone.now())
-        self.path = f"/admin/filo/rezervasyon/{self.r.pk}/change/"
+        self.path = f"/login/admin/filo/rezervasyon/{self.r.pk}/change/"
 
     def test_roles_and_lifecycle(self):
         from django.contrib.admin.models import LogEntry
         self.client.force_login(self.staff["Çağrı merkezi"])
-        self.assertNotContains(self.client.get("/admin/"), "Onaylı kiralamalar")
+        self.assertNotContains(self.client.get("/login/admin/"), "Onaylı kiralamalar")
         self.assertNotContains(self.client.get(self.path), "Görüntüle")
         self.assertEqual(self.client.get(f"/dekont/{self.r.pk}/").status_code, 404)
         self.assertEqual(self.client.post(self.path, {"step":"onayla"}).status_code, 403)
         for role, step, status in [("Finans","onayla","onay"), ("Filo","teslim","kirada"), ("Filo","iade","iade")]:
             self.client.force_login(self.staff[role])
             self.assertContains(self.client.get(self.path), f'value="{step}"')
-            self.assertEqual(self.client.post(self.path, {"step":step}).status_code, 302)
+            self.assertEqual(self.client.post(self.path, {"step":step, "plaka":"34 ABC 123"}).status_code, 302)
             self.r.refresh_from_db()
             self.assertEqual(self.r.durum, status)
-            self.assertEqual(self.client.post(self.path, {"step":step}).status_code, 403)
+            self.assertEqual(self.client.post(self.path, {"step":step, "plaka":"34 ABC 123"}).status_code, 403)
         self.assertEqual(LogEntry.objects.count(), 3)
         self.client.force_login(self.staff["Finans"])
-        self.assertContains(self.client.get("/admin/?gun=invalid"), "2500 ₺")
-        result = self.client.post("/admin/filo/rezervasyon/",
+        self.assertContains(self.client.get("/login/admin/?gun=invalid"), "2500 ₺")
+        result = self.client.post("/login/admin/filo/rezervasyon/",
             {"action":"rapor", "_selected_action":self.r.pk})
         self.assertIn(b"2500", result.content)
         self.assertNotIn(self.r.isim.encode(), result.content)
+
+    def test_two_rentals_same_model(self):
+        other = Rezervasyon.objects.get(pk=self.r.pk)
+        other.pk = None
+        other.save()
+        path = f"/login/admin/filo/rezervasyon/{other.pk}/change/"
+        self.client.force_login(self.staff["Finans"])
+        for url in (self.path, path):
+            self.client.post(url, {"step": "onayla"})
+        self.client.force_login(self.staff["Filo"])
+        self.client.post(self.path, {"step": "teslim", "plaka": "34 ABC 123"})
+        self.client.post(path, {"step": "teslim", "plaka": "34-abc-123"})
+        self.assertEqual(Rezervasyon.objects.filter(durum="kirada").count(), 1)
+        self.client.post(path, {"step": "teslim", "plaka": "34 ABC 124"})
+        self.assertEqual(Rezervasyon.objects.filter(durum="kirada").count(), 2)
+
+
+class LoginTests(TestCase):
+    def test_private_entry(self):
+        from django.urls import reverse
+        url = "/login/admin/login"
+        self.assertEqual(reverse("admin:login"), url)
+        self.assertContains(self.client.get(url), 'id="id_username"')
+        for path in ("/admin/", "/admin/login/"):
+            self.assertEqual(self.client.get(path).status_code, 404)
+        for path in ("/", "/sss/", "/hakkimizda/"):
+            self.assertNotContains(self.client.get(path), "/admin/")
+        self.assertTrue(self.client.get("/login/admin/").url.startswith(url + "?"))
+
+
+class CatalogTests(TestCase):
+    def test_catalog_is_private_by_default(self):
+        from django.core.management import call_command
+        call_command("katalog")
+        call_command("katalog")
+        self.assertEqual(Arac.objects.count(), 72)
+        self.assertFalse(Arac.objects.filter(aktif=True).exists())
+        car = Arac.objects.get(model="Peugeot 5008")
+        car.aktif = True
+        car.save()
+        page = self.client.get("/")
+        self.assertContains(page, "7 koltuk")
+        self.assertContains(page, "166 L bagaj")
+        self.assertNotContains(page, "Renault Clio")

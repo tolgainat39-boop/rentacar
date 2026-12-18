@@ -1,0 +1,73 @@
+model;kasa;koltuk;bagaj;motor;guc;yakit;vites;fiyat
+Renault Clio;Hatchback;5;391;1.0 TCe;90;Benzin;Manuel;1450
+Toyota Corolla;Sedan;5;471;1.8 Hybrid;140;Hibrit;Otomatik;1950
+Renault Duster;SUV;5;445;1.6 Hybrid;145;Hibrit;Otomatik;2450
+Fiat Egea;Sedan;5;520;1.3 Multijet;95;Dizel;Manuel;1500
+Hyundai i20;Hatchback;5;352;1.4 MPI;100;Benzin;Otomatik;1550
+Peugeot 2008;SUV;5;434;1.2 PureTech;130;Benzin;Otomatik;1750
+Hyundai i10;Hatchback;5;252;1.2 MPI;84;Benzin;Otomatik;1500
+Kia Picanto;Hatchback;5;255;1.0 MPI;67;Benzin;Otomatik;1550
+Opel Corsa;Hatchback;5;309;1.2 Turbo;100;Benzin;Otomatik;1590
+Volkswagen Polo;Hatchback;5;351;1.0 TSI;95;Benzin;Otomatik;1650
+Peugeot 208;Hatchback;5;311;1.2 PureTech;100;Benzin;Otomatik;1690
+Škoda Fabia;Hatchback;5;380;1.0 TSI;110;Benzin;Otomatik;1690
+Seat Ibiza;Hatchback;5;355;1.0 TSI;110;Benzin;Otomatik;1700
+Dacia Sandero;Hatchback;5;328;1.0 TCe;90;Benzin;Otomatik;1650
+Toyota Yaris;Hatchback;5;286;1.5 Hybrid;116;Hibrit;Otomatik;1800
+Suzuki Swift;Hatchback;5;265;1.2;83;Hibrit;Otomatik;1790
+Ford Focus;Sedan;5;511;1.5 EcoBlue;120;Dizel;Otomatik;1950
+Renault Megane;Sedan;5;503;1.3 TCe;140;Benzin;Otomatik;1900
+Citroën C3;Hatchback;5;310;1.2 Turbo;100;Benzin;Manuel;1550
+Fiat Grande Panda;Hatchback;5;412;1.2 Hybrid;110;Hibrit;Otomatik;1550
+Hyundai Elantra;Sedan;5;474;1.6 MPI;123;Benzin;Otomatik;2100
+Honda Civic;Sedan;5;512;1.5 VTEC Turbo;182;Benzin;Otomatik;2350
+Honda City;Sedan;5;519;1.5 i-VTEC;121;Benzin;Otomatik;1850
+Volkswagen Golf;Hatchback;5;381;1.5 eTSI;150;Hibrit;Otomatik;2450
+Opel Astra;Hatchback;5;422;1.2 Turbo;130;Benzin;Otomatik;2200
+Peugeot 308;Hatchback;5;412;1.2 PureTech;130;Benzin;Otomatik;2200
+Seat Leon;Hatchback;5;380;1.5 eTSI;150;Hibrit;Otomatik;2300
+Škoda Octavia;Liftback;5;600;1.5 eTSI;150;Hibrit;Otomatik;2550
+Škoda Superb;Liftback;5;645;1.5 eTSI;150;Hibrit;Otomatik;3100
+Volkswagen Passat Variant;Station wagon;5;690;1.5 eTSI;150;Hibrit;Otomatik;3500
+Renault Captur;SUV;5;422;1.3 TCe;140;Benzin;Otomatik;2100
+Renault Austral;SUV;5;500;1.3 TCe;160;Hibrit;Otomatik;3200
+Nissan Juke;SUV;5;422;1.0 DIG-T;114;Benzin;Otomatik;2100
+Nissan Qashqai;SUV;5;504;1.3 DIG-T;158;Hibrit;Otomatik;2850
+Peugeot 3008;SUV;5;520;1.5 BlueHDi;130;Dizel;Otomatik;2650
+Peugeot 5008;SUV;7;166;1.5 BlueHDi;130;Dizel;Otomatik;3500
+Hyundai Bayon;SUV;5;411;1.4 MPI;100;Benzin;Otomatik;1850
+Hyundai Tucson;SUV;5;620;1.6 T-GDI;180;Benzin;Otomatik;2900
+Kia Sportage;SUV;5;591;1.6 T-GDI;150;Benzin;Otomatik;3100
+Kia Stonic;SUV;5;352;1.0 T-GDI;100;Benzin;Otomatik;2100
+Opel Mokka;SUV;5;350;1.2 Turbo;130;Benzin;Otomatik;2300
+Opel Grandland;SUV;5;514;1.5 Turbo;130;Dizel;Otomatik;2800
+Volkswagen T-Roc;SUV;5;445;1.5 TSI;150;Benzin;Otomatik;2650
+Volkswagen Tiguan;SUV;5;652;1.5 eTSI;150;Hibrit;Otomatik;3400
+Volkswagen T-Cross;SUV;5;385;1.0 TSI;115;Benzin;Otomatik;2400
+Škoda Kamiq;SUV;5;400;1.0 TSI;110;Benzin;Otomatik;2250
+Škoda Karoq;SUV;5;521;1.5 TSI;150;Benzin;Otomatik;2750
+Seat Arona;SUV;5;400;1.0 TSI;110;Benzin;Otomatik;2150
+Toyota C-HR;SUV;5;388;1.8 Hybrid;140;Hibrit;Otomatik;2750
+Toyota Corolla Cross;SUV;5;436;1.8 Hybrid;140;Hibrit;Otomatik;2950
+Chery Tiggo 7 Pro;SUV;5;475;1.6 TGDI;183;Benzin;Otomatik;2600
+Chery Omoda 5;SUV;5;378;1.6 TGDI;183;Benzin;Otomatik;2550
+MG ZS;SUV;5;448;1.0 Turbo;111;Benzin;Otomatik;2150
+Dacia Jogger;MPV;7;160;1.0 TCe;110;Benzin;Manuel;2350
+Ford Tourneo Courier;MPV;5;570;1.0 EcoBoost;125;Benzin;Otomatik;2050
+Citroën Berlingo;MPV;5;775;1.5 BlueHDi;130;Dizel;Otomatik;2450
+Peugeot Rifter;MPV;5;775;1.5 BlueHDi;130;Dizel;Otomatik;2450
+Volkswagen Caddy;MPV;5;1100;2.0 TDI;122;Dizel;Otomatik;2700
+Mercedes-Benz Vito Tourer;Minibüs;9;990;2.0 CDI;163;Dizel;Otomatik;4500
+Ford Tourneo Custom;Minibüs;9;1200;2.0 EcoBlue;170;Dizel;Otomatik;3900
+Volkswagen Caravelle;Minibüs;9;1200;2.0 TDI;150;Dizel;Otomatik;4200
+Tesla Model 3;Sedan;5;594;RWD;283;Elektrik;Otomatik;4200
+Togg T10X;SUV;5;441;RWD;218;Elektrik;Otomatik;3400
+BYD Atto 3;SUV;5;440;EV;204;Elektrik;Otomatik;3100
+Renault Megane E-Tech;Hatchback;5;440;EV60;220;Elektrik;Otomatik;2950
+MG4;Hatchback;5;363;EV;204;Elektrik;Otomatik;2700
+BMW 320i;Sedan;5;480;1.6 Turbo;170;Benzin;Otomatik;4900
+BMW 520i;Sedan;5;520;1.6 Turbo;170;Benzin;Otomatik;5900
+Mercedes-Benz C 200;Sedan;5;455;1.5 Turbo;204;Hibrit;Otomatik;5300
+Mercedes-Benz E 180;Sedan;5;540;1.5 Turbo;170;Hibrit;Otomatik;6500
+Audi A3 Sedan;Sedan;5;425;1.5 TFSI;150;Benzin;Otomatik;3800
+Audi A5;Liftback;5;445;2.0 TFSI;204;Benzin;Otomatik;4850

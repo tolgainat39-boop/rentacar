@@ -3,8 +3,11 @@
 <main class="wrap"><section>
 {% include "photo.html" with car=item.arac %}
 <h2>{{ item.arac }}</h2>
+<p>{{ item.arac.yil }} · {{ item.arac.kasa }}{% if item.vites %} · {{ item.vites }}{% endif %}</p>
+{% include "specs.html" with car=item.arac %}
+{% if item.arac.ornek %}<small>Örnek araç ve fiyat bilgileri</small>{% endif %}
 <p>{{ item.baslangic }} → {{ item.bitis }}</p>
-{% if not payment %}<p>{{ item.adres }}</p>{% else %}<p>MRT-{{ item.pk }} · {{ item.get_durum_display }}</p>{% endif %}
+{% if not payment %}<p>{{ item.adres }}</p>{% else %}<p>{{ item.referans }} · {{ item.get_durum_display }}</p>{% endif %}
 <p>Kira bedeli {{ item.toplam }} ₺</p><p>Depozito {{ item.depozito }} ₺</p>
 <h2>Toplam {{ item.tutar }} ₺</h2>
 {% if not payment %}<a href="/">← Seçimi değiştir</a>{% endif %}
@@ -13,17 +16,40 @@
 {% if form %}
 <form method="post" enctype="multipart/form-data">
 <h2>Havale / EFT</h2>
-<p>{{ account.alici }}</p><input readonly onclick="this.select()" aria-label="IBAN" value="{{ account.iban }}">
-<p>Açıklama alanına <b>MRT-{{ item.pk }}</b> yazın. {{ item.tutar }} ₺ gönderdikten sonra dekontunuzu yükleyin.</p>
+<div class="transfer">
+  <div><span><small>Finans Direktörü · Ad soyad</small><b>{{ account.alici }}</b></span><button type="button" aria-label="Ad soyadı kopyala">Kopyala</button></div>
+  <div><span><small>IBAN</small><b>{{ account.iban|cut:" " }}</b></span><button type="button" aria-label="IBAN kopyala">Kopyala</button></div>
+  <div><span><small>Ödenecek tutar</small><b>{{ item.tutar }}</b> ₺</span><button type="button" aria-label="Tutarı kopyala">Kopyala</button></div>
+  <div><span><small>Rezervasyon numarası</small><b>{{ item.referans }}</b></span><button type="button" aria-label="Rezervasyon numarasını kopyala">Kopyala</button></div>
+  <output aria-live="polite"></output>
+</div>
+<script>
+const notice = document.querySelector('.transfer output')
+document.querySelectorAll('.transfer button').forEach(button => {
+  button.addEventListener('click', async () => {
+    const row = button.parentElement
+    const value = row.querySelector('b')
+    try {
+      await navigator.clipboard.writeText(value.textContent)
+      notice.textContent = row.querySelector('small').textContent + ' kopyalandı.'
+    } catch {
+      const selection = window.getSelection()
+      selection.selectAllChildren(value)
+      notice.textContent = 'Pano erişimi yok. Seçili metni elle kopyalayın.'
+    }
+  })
+})
+</script>
+<p>Havale açıklamasına rezervasyon numaranızı yazın. Ödeme sonrası dekontunuzu yükleyin.</p>
 {% csrf_token %}{{ form.as_div }}<button>Dekontu gönder</button></form>
 {% elif item.durum == "dekont" %}<aside>Dekontunuz alındı. Ödemeniz inceleniyor.</aside>
 {% elif item.durum == "onay" %}<aside>Rezervasyonunuz onaylandı.</aside>
 {% elif item.durum == "kirada" or item.durum == "iade" %}<aside>{{ item.get_durum_display }}</aside>
-{% else %}<aside>Hesap bilgileri henüz hazır değil. Lütfen çağrı merkezimizle iletişime geçin.</aside>{% endif %}
+{% else %}<aside>Ödeme henüz açık değil. Lütfen çağrı merkezimizle iletişime geçin.</aside>{% endif %}
 {% else %}
 <form method="post"><h2>2 / 2 · Kişisel bilgiler</h2>
 {% csrf_token %}{{ form.as_div }}
-<p>Çağrı merkezimiz ödeme bağlantınızı WhatsApp üzerinden gönderecek. Rezervasyonunuz ödeme kontrolünden sonra onaylanacak.</p>
+<p>Ekibimiz araç ve adres uygunluğunu kontrol ettikten sonra ödeme bağlantınızı WhatsApp üzerinden gönderecek. Rezervasyonunuz ödeme kontrolünden sonra onaylanacak.</p>
 <button>Rezervasyon yap</button></form>
 {% endif %}
 </main>

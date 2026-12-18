@@ -1,6 +1,7 @@
 {% if car.fotograf %}<img class="car" src="/arac/{{ car.pk }}/" alt="{{ car.model }}">
 {% elif car.model == "Renault Clio" or car.model == "Toyota Corolla" or car.model == "Dacia Duster" %}
 <div class="fleet {{ car.model|slugify }}" role="img" aria-label="{{ car.model }} temsili görsel"></div>
+{% elif car.kasa %}<div class="vehicle-art" style="background-position:{{ car.sprite }}" role="img" aria-label="Temsili {{ car.kasa }} görseli"></div>
 {% else %}
 <svg class="car" viewBox="0 0 420 160" role="img" aria-label="Temsili araç çizimi">
 <ellipse cx="210" cy="132" rx="166" ry="6" fill="#c3cabc"/>

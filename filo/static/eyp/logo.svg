@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 84" aria-label="EYP Motors" role="img">
+<g fill="#d8102c" transform="translate(13 2) skewX(-12)">
+<path d="M0 0h63l-5 13H19v8h34l-4 12H19v9h39l-5 13H0Z"/>
+<path d="M65 0h22l13 21 14-21h22l-27 35v20H89V35Z"/>
+<path fill-rule="evenodd" d="M138 0h37q23 0 23 20t-23 20h-18v15h-19Zm19 14v12h15q7 0 7-6t-7-6Z"/>
+</g>
+<text x="3" y="81" font-family="Arial,sans-serif" font-weight="bold" font-size="20" textLength="190" lengthAdjust="spacing" fill="#252630">MOTORS</text>
+</svg>

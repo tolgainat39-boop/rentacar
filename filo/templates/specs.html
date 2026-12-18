@@ -1,0 +1,6 @@
+<div class="specs">
+{% if car.yakit %}<span>{{ car.yakit }}</span>{% endif %}
+{% if car.koltuk %}<span>{{ car.koltuk }} koltuk</span>{% endif %}
+{% if car.bagaj %}<span>{{ car.bagaj }} L bagaj</span>{% endif %}
+</div>
+{% if car.motor or car.donanim %}<small>{{ car.motor }}{% if car.donanim %} · {{ car.donanim }}{% endif %}</small>{% endif %}

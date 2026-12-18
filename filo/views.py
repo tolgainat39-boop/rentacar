@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from io import BytesIO
 
 from PIL import Image, ImageOps
@@ -13,11 +15,22 @@ from django.views.decorators.cache import never_cache
 from .models import Arac, Hesap, Rezervasyon
 
 
+ADRESLER = json.loads(Path(__file__).with_name("data").joinpath("adres.json").read_text(encoding="utf-8"))
+
+
+def adresler(request):
+    return JsonResponse(ADRESLER.get(request.GET.get("il"), {}))
+
+
 class Secim(forms.ModelForm):
+    il = forms.ChoiceField(label="İl")
+    ilce = forms.ChoiceField(label="İlçe")
+    mahalle = forms.ChoiceField(label="Mahalle")
+
     class Meta:
         model = Rezervasyon
-        fields = ["arac", "baslangic", "bitis", "adres"]
-        labels = {"adres": "Teslimat adresi", "baslangic": "Alış tarihi", "bitis": "İade tarihi"}
+        fields = ["arac", "vites", "baslangic", "bitis", "il", "ilce", "mahalle", "adres"]
+        labels = {"adres": "Açık adres", "baslangic": "Alış tarihi", "bitis": "İade tarihi"}
         widgets = {key: forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
                    for key in ["baslangic", "bitis"]}
 
@@ -25,9 +38,21 @@ class Secim(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["arac"].queryset = Arac.objects.filter(aktif=True).order_by("fiyat")
         self.fields["arac"].empty_label = "Araç seçin"
-        self.fields["adres"].widget.attrs["placeholder"] = "İl, ilçe ve açık adres"
+        self.fields["vites"].required = True
+        self.fields["vites"].choices = [("", "Vites seçin"), *Rezervasyon._meta.get_field("vites").choices]
+        self.fields["adres"].widget.attrs["placeholder"] = "Sokak, bina ve daire no"
+        districts = ADRESLER.get(self["il"].value(), {})
+        areas = districts.get(self["ilce"].value(), [])
+        for key, names in (("il", ADRESLER), ("ilce", districts), ("mahalle", areas)):
+            field = self.fields[key]
+            field.choices = [("", field.label + " seçin")] + [(n, n) for n in names]
         for key in ("baslangic", "bitis"):
             self.fields[key].widget.attrs["min"] = timezone.localdate().isoformat()
+
+
+    def clean_adres(self):
+        values = self.cleaned_data
+        return ", ".join(values[k] for k in ("il", "ilce", "mahalle", "adres") if k in values)
 
 
 class Kisi(forms.ModelForm):
@@ -71,7 +96,7 @@ def kisi(request):
         if form.is_valid():
             form.save()
             del request.session["secim"]
-            request.session["receipt"] = f"MRT-{item.pk} · Onay bekliyor. Çağrı merkezimiz ödeme bağlantınızı WhatsApp üzerinden gönderecek."
+            request.session["receipt"] = f"{item.referans} · Onay bekliyor. Ekibimiz uygunluğu kontrol edip sizinle iletişime geçecek."
             return redirect("/")
     return render(request, "detail.html", {"item": item, "form": form})
 
@@ -103,7 +128,7 @@ def payment(request, token):
     item = get_object_or_404(Rezervasyon.objects.exclude(durum="iptal"), pk=pk)
     account = Hesap.objects.filter(aktif=True).first()
     form = None
-    if item.durum == "bekliyor" and account:
+    if item.durum == "bekliyor" and account and not item.payment_blocked():
         form = Dekont(request.POST, request.FILES) if request.method == "POST" else Dekont()
         if form.is_valid():
             Rezervasyon.objects.filter(pk=pk, durum="bekliyor").update(

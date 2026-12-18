@@ -7,7 +7,14 @@
 <div class="form-row">Ehliyet sıra no <b>{{ driver.ehliyet_sira }}</b></div>
 </fieldset>
 {% endif %}
-{% if "teslim" in steps %}
+{% if delivery_error %}
+<p role="alert"><strong>{{ delivery_error }}</strong></p>
+{% elif "teslim" in steps %}
+<p>Planlanan alış {{ original.baslangic|date:"d.m.Y" }} · İade {{ original.bitis|date:"d.m.Y" }}</p>
+{% if early %}
+<label><input type="checkbox" name="early" value="{{ original.pk }}" required>
+Aracı bugün erken teslim ettiğimi onaylıyorum. Planlanan tarihler ve ücret değişmeyecek.</label>
+{% endif %}
 <p><label for="plaka">Teslim edilecek aracın plakası</label>
 <input id="plaka" name="plaka" required maxlength="15" value="{{ original.arac.plaka|default:'' }}"></p>
 {% endif %}
@@ -54,6 +61,6 @@ document.getElementById("copy-payment").onclick = async function () {
 };
 </script>
 {% endif %}
-<div class="eyp-steps">{% for key,label in steps.items %}<button class="button {{ key }}" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}
+<div class="eyp-steps">{% if not delivery_error %}{% for key,label in steps.items %}<button class="button {{ key }}" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}{% endif %}
 </div></section>
 {% endblock %}

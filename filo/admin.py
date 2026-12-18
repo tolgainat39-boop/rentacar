@@ -113,6 +113,9 @@ class RezervasyonAdmin(admin.ModelAdmin):
         buttons = {key: available[key][2] for key in steps.get(item.durum, [])
                    if key in available} if item and self.has_view_permission(request, item) else {}
         context["steps"] = buttons
+        if "teslim" in buttons:
+            context["delivery_error"] = self.delivery_error(item)
+            context["early"] = item.baslangic > timezone.localdate()
         if (item and item.surucu_verisi and item.durum in ("onay", "kirada")
                 and self.has_view_permission(request, item) and request.user.has_perm("filo.kabis")):
             context["driver"] = decrypt_driver(item.surucu_verisi)
@@ -142,35 +145,54 @@ class RezervasyonAdmin(admin.ModelAdmin):
             return format_html('<a href="/dekont/{}/" target="_blank" rel="noopener">Görüntüle</a>', item.pk)
         return "—"
 
+    @staticmethod
+    def delivery_error(item):
+        if item.durum != "onay":
+            return f"Durum “{item.get_durum_display()}”. Yalnızca onaylanmış rezervasyonlar teslim edilebilir."
+        if timezone.localdate() >= item.bitis:
+            return f"İade tarihi {item.bitis:%d.%m.%Y}. Teslim için iade tarihi bugünden sonra olmalı."
+        if not item.arac.aktif:
+            return "Araç pasif. Filo kaydını kontrol edin."
+        return ""
+
     @transaction.atomic
     def transition(self, request, queryset, before, after):
         count = 0
-        for item in queryset.select_for_update().filter(durum__in=before):
-            if after in ("odeme", "onay") and item.payment_blocked():
-                continue
+        if after != "kirada":
+            queryset = queryset.filter(durum__in=before)
+        for item in queryset.select_for_update():
+            note = ""
             if after == "kirada":
-                if not item.baslangic <= timezone.localdate() < item.bitis:
-                    continue
-                raw = request.POST.get("plaka") or item.arac.plaka or ""
+                error = self.delivery_error(item)
+                if not error and item.baslangic > timezone.localdate():
+                    if request.POST.get("early") != str(item.pk):
+                        error = f"Alış tarihi {item.baslangic:%d.%m.%Y}. Rezervasyon detayında erken teslimi onaylayın."
+                    else:
+                        note = f" · Erken teslim (planlanan alış {item.baslangic:%d.%m.%Y})"
+                raw = request.POST.get("plaka", item.arac.plaka or "")
                 plate = "".join(raw.upper().split()).replace("-", "")
-                if not plate.isalnum() or not 4 <= len(plate) <= 15:
-                    self.message_user(request, "Rezervasyon detayında geçerli bir plaka girin.", messages.ERROR)
-                    continue
-                if Rezervasyon.objects.filter(teslim_plaka=plate, durum="kirada").exists():
-                    self.message_user(request, f"{plate} hâlâ kirada.", messages.ERROR)
+                if not error:
+                    if not plate.isalnum() or not 4 <= len(plate) <= 15:
+                        error = "Rezervasyon detayında geçerli bir plaka girin."
+                    elif Rezervasyon.objects.filter(teslim_plaka=plate, durum="kirada").exists():
+                        error = f"{plate} hâlâ kirada. Başka bir plaka girin."
+                if error:
+                    self.message_user(request, f"{item.referans} · {error}", messages.ERROR)
                     continue
                 item.teslim_plaka = plate
-                if not item.arac.aktif:
-                    continue
+            elif after in ("odeme", "onay") and item.payment_blocked():
+                reason = "Araç pasif." if not item.arac.aktif else "Alış tarihi geçmiş."
+                self.message_user(request, f"{item.referans} · {reason}", messages.WARNING)
+                continue
             previous = item.get_durum_display()
             item.durum = after
             item.save(update_fields=["durum", "teslim_plaka"])
-            self.log_change(request, item, f"{previous} → {item.get_durum_display()}")
+            self.log_change(request, item, f"{previous} → {item.get_durum_display()}{note}")
             count += 1
         if count:
             self.message_user(request, f"{count} kayıt güncellendi.")
-        else:
-            self.message_user(request, "Durum, tarih veya araç uygun değil.", messages.WARNING)
+        elif not queryset.exists():
+            self.message_user(request, "İşleme uygun kayıt bulunamadı.", messages.WARNING)
 
     @admin.action(description="Ödeme bağlantısı oluştur", permissions=["change"])
     def on_onay(self, request, queryset):
@@ -193,6 +215,10 @@ class RezervasyonAdmin(admin.ModelAdmin):
 
     @admin.action(description="Aracı teslim et", permissions=["dispatch"])
     def teslim(self, request, queryset):
+        if request.POST.get("step") != "teslim" and queryset.count() == 1:
+            item = queryset.get()
+            if item.durum == "onay":
+                return HttpResponseRedirect(reverse("admin:filo_rezervasyon_change", args=[item.pk]))
         self.transition(request, queryset, ["onay"], "kirada")
 
     @admin.action(description="İadeyi kaydet", permissions=["dispatch"])

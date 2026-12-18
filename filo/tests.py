@@ -238,6 +238,30 @@ class OperationsTests(TestCase):
         self.assertIn(b"2500", result.content)
         self.assertNotIn(self.r.isim.encode(), result.content)
 
+    def test_early_delivery(self):
+        self.client.force_login(self.staff["Filo"])
+        self.r.durum = "onay"
+        self.r.baslangic += timedelta(days=1)
+        self.r.save()
+        data = {"step": "teslim", "plaka": "34 ABC 123"}
+        self.assertContains(self.client.post(self.path, data, follow=True), "erken teslimi onaylayın")
+        self.r.refresh_from_db()
+        self.assertEqual(self.r.durum, "onay")
+        self.client.post(self.path, dict(data, early=self.r.pk))
+        self.r.refresh_from_db()
+        self.assertEqual(self.r.durum, "kirada")
+
+    def test_delivery_errors(self):
+        self.client.force_login(self.staff["Filo"])
+        self.r.durum = "onay"
+        self.r.save()
+        data = {"step": "teslim", "plaka": ""}
+        self.assertContains(self.client.post(self.path, data, follow=True), "geçerli bir plaka")
+        self.r.bitis = timezone.localdate()
+        self.r.save()
+        self.assertContains(self.client.get(self.path), "iade tarihi bugünden sonra")
+        self.assertNotContains(self.client.get(self.path), 'value="teslim"')
+
     def test_two_rentals_same_model(self):
         other = Rezervasyon.objects.get(pk=self.r.pk)
         other.pk = None

@@ -14,11 +14,24 @@
 {% for key,label in steps.items %}<button class="button" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}
 {% if blocked %}<p>Ödeme kapalı. Tarihi ve araç durumunu kontrol edin.</p>{% endif %}
 {% if link %}
-{% if ready %}
-<p><a class="button" target="_blank" rel="noreferrer" href="{{ wa }}">WhatsApp mesajını aç</a>
+<p><a class="button" target="_blank" rel="noreferrer" href="{{ wa }}">WhatsApp ile ödeme linkini paylaş</a>
 <a href="{{ link }}" target="_blank" rel="noreferrer">Ödeme sayfası ↗</a></p>
-<p>48 saat geçerli bağlantı • Göndermeden önce numarayı kontrol edin.</p>
-<input readonly style="width:90%" onclick="this.select()" value="{{ link }}">
-{% else %}<p>Önce Banka hesapları bölümünde bir hesap etkinleştirin.</p>{% endif %}
+<p>48 saat geçerli bağlantı • Alıcı {{ original.telefon }} · WhatsApp açıldığında mesajı kontrol edip Gönder’e basın.</p>
+<input id="payment-url" readonly style="width:65%" onclick="this.select()" value="{{ link }}">
+<button type="button" class="button" id="copy-payment">Linki kopyala</button>
+<script>
+document.getElementById("copy-payment").onclick = async function () {
+  const field = document.getElementById("payment-url");
+  field.select();
+  try {
+    await navigator.clipboard.writeText(field.value);
+    this.textContent = "Kopyalandı";
+  } catch {
+    this.textContent = "Seçili linki elle kopyalayın";
+  }
+};
+</script>
+{% elif ready == False and not blocked %}
+<p>Önce {% if perms.filo.change_hesap %}<a href="{% url 'admin:filo_hesap_changelist' %}">Banka hesapları</a>{% else %}Banka hesapları{% endif %} bölümünde bir hesap etkinleştirin.</p>
 {% endif %}
 {% endblock %}

@@ -71,7 +71,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
     search_fields = ("isim", "telefon", "adres", "teslim_plaka", "arac__plaka", "arac__model", "=id")
     readonly_fields = fields = ("isim", "telefon", "adres", "arac", "vites", "teslim_plaka", "baslangic", "bitis",
                                 "toplam", "depozito", "tutar", "durum", "yuklendi", "belge")
-    actions = ["onayla", "iptal", "reddet", "teslim", "iade", "rapor"]
+    actions = ["on_onay", "onayla", "iptal", "reddet", "teslim", "iade", "rapor"]
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("arac").defer("dekont")
@@ -95,7 +95,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
         item = self.get_object(request, object_id)
         context = {"show_save": False, "show_save_and_continue": False}
         available = self.get_actions(request)
-        steps = {"bekliyor": ["iptal"], "dekont": ["onayla", "reddet"],
+        steps = {"bekliyor": ["on_onay", "iptal"], "odeme": ["iptal"], "dekont": ["onayla", "reddet"],
                  "onay": ["teslim"], "kirada": ["iade"]}
         buttons = {key: available[key][2] for key in steps.get(item.durum, [])
                    if key in available} if item and self.has_view_permission(request, item) else {}
@@ -103,21 +103,23 @@ class RezervasyonAdmin(admin.ModelAdmin):
         if (item and item.surucu_verisi and item.durum in ("onay", "kirada")
                 and self.has_view_permission(request, item) and request.user.has_perm("filo.kabis")):
             context["driver"] = decrypt_driver(item.surucu_verisi)
-        if item and item.durum == "bekliyor" and self.has_view_permission(request, item):
+        if item and item.durum in ("bekliyor", "odeme") and self.has_change_permission(request, item):
             context["blocked"] = item.payment_blocked()
+            context["ready"] = Hesap.objects.filter(aktif=True).exists()
+            if context["blocked"] or not context["ready"]:
+                buttons.pop("on_onay", None)
         if request.method == "POST":
             key = request.POST.get("step")
             if key not in buttons:
                 return HttpResponseForbidden()
             getattr(self, key)(request, self.get_queryset(request).filter(pk=item.pk))
             return HttpResponseRedirect(request.path)
-        if item and item.durum == "bekliyor" and self.has_change_permission(request, item) and not context.get("blocked"):
+        if item and item.durum == "odeme" and context.get("ready") and not context["blocked"]:
             token = signing.dumps(item.pk, salt="mrt-payment")
             url = request.build_absolute_uri(reverse("payment", args=[token]))
             text = f"Merhaba, EYP Motors {item.referans} rezervasyonunuz için 48 saat geçerli özel ödeme bağlantınız {url}"
             context["link"] = url
             context["wa"] = "https://wa.me/90" + item.telefon[-10:] + "?" + urlencode({"text": text})
-            context["ready"] = Hesap.objects.filter(aktif=True).exists()
         return super().change_view(request, object_id, form_url, context)
 
     @admin.display(description="Dekont")
@@ -130,7 +132,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
     def transition(self, request, queryset, before, after):
         count = 0
         for item in queryset.select_for_update().filter(durum__in=before):
-            if after == "onay" and item.payment_blocked():
+            if after in ("odeme", "onay") and item.payment_blocked():
                 continue
             if after == "kirada":
                 if not item.baslangic <= timezone.localdate() < item.bitis:
@@ -156,13 +158,20 @@ class RezervasyonAdmin(admin.ModelAdmin):
         else:
             self.message_user(request, "Durum, tarih veya araç uygun değil.", messages.WARNING)
 
+    @admin.action(description="Ön onay ver ve ödeme bağlantısını hazırla", permissions=["change"])
+    def on_onay(self, request, queryset):
+        if not Hesap.objects.filter(aktif=True).exists():
+            self.message_user(request, "Önce bir banka hesabı etkinleştirin.", messages.ERROR)
+            return
+        self.transition(request, queryset, ["bekliyor"], "odeme")
+
     @admin.action(description="Banka hareketini doğruladım, onayla", permissions=["finance"])
     def onayla(self, request, queryset):
         self.transition(request, queryset.filter(dekont__isnull=False), ["dekont"], "onay")
 
     @admin.action(description="Rezervasyonu iptal et", permissions=["change"])
     def iptal(self, request, queryset):
-        self.transition(request, queryset, ["bekliyor"], "iptal")
+        self.transition(request, queryset, ["bekliyor", "odeme"], "iptal")
 
     @admin.action(description="Dekontlu talebi iptal et", permissions=["finance"])
     def reddet(self, request, queryset):

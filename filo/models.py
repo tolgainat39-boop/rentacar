@@ -65,7 +65,7 @@ class Rezervasyon(models.Model):
     toplam = models.PositiveBigIntegerField("Toplam (₺)", editable=False)
     adres = models.CharField("Teslimat adresi (il, ilçe ve açık adres)", max_length=350, default="")
     depozito = models.PositiveIntegerField(default=0)
-    durum = models.CharField(max_length=12, default="bekliyor", choices=[("bekliyor", "Onay bekliyor"), ("dekont", "Dekont geldi"), ("onay", "Onaylandı"), ("kirada", "Kirada"), ("iade", "İade alındı"), ("iptal", "İptal edildi")])
+    durum = models.CharField(max_length=12, default="bekliyor", choices=[("bekliyor", "Onay bekliyor"), ("odeme", "Ön onay verildi · Ödeme bekleniyor"), ("dekont", "Dekont geldi"), ("onay", "Onaylandı"), ("kirada", "Kirada"), ("iade", "İade alındı"), ("iptal", "İptal edildi")])
     dekont = models.BinaryField(null=True)
     yuklendi = models.DateTimeField("Dekont zamanı", null=True)
 

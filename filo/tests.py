@@ -87,6 +87,25 @@ class BookingTests(TestCase):
         self.book(1, 2)
         self.assertFalse(Rezervasyon.objects.exists())
 
+    def test_cancel_before_payment(self):
+        from django.contrib.auth import get_user_model
+        from .models import Hesap
+        from urllib.parse import parse_qs, urlsplit
+
+        self.book(1, 2)
+        item = Rezervasyon.objects.get()
+        self.client.force_login(get_user_model().objects.create_superuser(username="staff"))
+        path = f"/login/admin/filo/rezervasyon/{item.pk}/change/"
+        self.assertEqual(self.client.post(path, {"step": "on_onay"}).status_code, 403)
+        Hesap.objects.create(alici="Test", iban="TEST", aktif=True)
+        page = self.client.post(path, {"step": "on_onay"}, follow=True)
+        link = page.context["link"]
+        message = parse_qs(urlsplit(page.context["wa"]).query)["text"][0]
+        self.assertIn(link, message)
+        self.assertEqual(self.client.post(path, {"step": "onayla"}).status_code, 403)
+        self.client.post(path, {"step": "iptal"})
+        self.assertEqual(self.client.get(urlsplit(link).path).status_code, 404)
+
     def test_payment(self):
         from django.contrib.auth import get_user_model
         from django.test import Client
@@ -104,7 +123,11 @@ class BookingTests(TestCase):
         path = f"/login/admin/filo/rezervasyon/{item.pk}/change/"
         self.assertContains(staff.get(path), "etkinleştirin")
         Hesap.objects.create(alici="Test", iban="TEST", aktif=True)
-        page = staff.get(path)
+        self.assertNotContains(staff.get(path), "wa.me/")
+        page = staff.post(path, {"step": "on_onay"}, follow=True)
+        item.refresh_from_db()
+        self.assertEqual(item.durum, "odeme")
+        self.assertContains(page, "Linki kopyala")
         self.assertContains(page, "wa.me/905551234567")
         url = page.context["link"].split("testserver")[1]
         self.assertContains(self.client.get(url), "Havale")

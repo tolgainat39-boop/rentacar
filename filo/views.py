@@ -158,10 +158,12 @@ def payment(request, token):
     item = get_object_or_404(Rezervasyon.objects.exclude(durum="iptal"), pk=pk)
     account = Hesap.objects.filter(aktif=True).first()
     form = None
-    if item.durum == "bekliyor" and account and not item.payment_blocked():
+    # Previously issued 48-hour links can still belong to pending requests.
+    payable = ("bekliyor", "odeme")
+    if item.durum in payable and account and not item.payment_blocked():
         form = Dekont(request.POST, request.FILES) if request.method == "POST" else Dekont()
         if form.is_valid():
-            Rezervasyon.objects.filter(pk=pk, durum="bekliyor").update(
+            Rezervasyon.objects.filter(pk=pk, durum__in=payable).update(
                 durum="dekont", dekont=form.cleaned_data["belge"], yuklendi=timezone.now())
             return redirect("payment", token=token)
     return render(request, "detail.html", {"payment": True, "item": item,

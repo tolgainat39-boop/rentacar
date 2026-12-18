@@ -31,6 +31,7 @@ urlpatterns = [
     path("sss/", TemplateView.as_view(template_name="faq.html")),
     path("adresler/", views.adresler, name="adresler"),
     path("bilgiler/", views.kisi, name="kisi"),
+    path("talebiniz-alindi/", views.confirmation, name="confirmation"),
     path("odeme/<str:token>/", views.payment, name="payment"),
     path("arac/<int:pk>/", views.photo),
     path("bildirim/", views.receipts),

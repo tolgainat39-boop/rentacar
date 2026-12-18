@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Talebiniz alındı · {% endblock %}
+{% block body %}
+<main class="confirmation">
+  <section>
+    <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="32" fill="#e4f7ef"/>
+      <path d="M19 32l9 9 17-18" fill="none" stroke="#14835d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1>Merhaba {{ first_name }}!</h1>
+    <p><strong>Rezervasyon talebinizi aldık.</strong><br>Ekibimiz en kısa sürede WhatsApp üzerinden sizinle iletişime geçecek.</p>
+    <p class="reference">Rezervasyon no <b>{{ reference }}</b> · Onay bekliyor</p>
+    <a href="/">Ana sayfaya dön</a>
+  </section>
+</main>
+{% endblock %}

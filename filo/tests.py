@@ -20,6 +20,17 @@ class BookingTests(TestCase):
             return response
         return self.client.post("/bilgiler/", dict(isim="Test Kullanıcı", telefon="05551234567", toplam=1, **DRIVER), follow=True)
 
+    def test_confirmation(self):
+        from django.test import Client
+        response = self.book(1, 3)
+        url = "/talebiniz-alindi/"
+        self.assertRedirects(response, url)
+        self.assertContains(response, "Merhaba Test!")
+        self.assertNotContains(response, "Test Kullanıcı")
+        self.assertContains(self.client.get(url), Rezervasyon.objects.get().referans)
+        self.assertEqual(Rezervasyon.objects.count(), 1)
+        self.assertRedirects(Client().get(url), "/")
+
     def test_transmission(self):
         data = dict(arac=self.car.pk, adres="Test", il="Adana", ilce="Seyhan",
                     mahalle="Akkapı Mah", baslangic=self.today, bitis=self.today+timedelta(days=2))

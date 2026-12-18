@@ -86,6 +86,7 @@ def home(request):
                  initial=request.session.get("secim"))
     if form.is_valid():
         car = form.instance.arac
+        request.session.pop("last_booking", None)
         request.session["secim"] = {k: request.POST[k] for k in form.fields}
         request.session["fiyat"] = [car.fiyat, car.depozito]
         return redirect("kisi")
@@ -115,9 +116,19 @@ def kisi(request):
             item.surucu_verisi = encrypt_driver(form.cleaned_data)
             form.save()
             del request.session["secim"]
-            request.session["receipt"] = f"{item.referans} · Onay bekliyor. Ekibimiz uygunluğu kontrol edip sizinle iletişime geçecek."
-            return redirect("/")
+            request.session["last_booking"] = item.pk
+            return redirect("confirmation")
     return render(request, "detail.html", {"item": item, "form": form})
+
+
+@never_cache
+def confirmation(request):
+    item = Rezervasyon.objects.filter(pk=request.session.get("last_booking")).first()
+    if not item:
+        return redirect("/")
+    name = item.isim.split()[0]
+    first_name = name[0].replace("i", "İ").upper() + name[1:]
+    return render(request, "confirmation.html", {"first_name": first_name, "reference": item.referans})
 
 
 class Dekont(forms.Form):

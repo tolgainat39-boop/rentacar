@@ -1,0 +1,30 @@
+{% load static %}
+{% static 'eyp/eyp-motors.png' as logo %}
+{% with site="https://uygunotocar.com" title="EYP Motors Rent a Car | Türkiye genelinde araç kiralama" description="EYP Motors ile araçları ve kiralama fiyatlarını karşılaştırın. Teslimat adresinizi ve tarihlerinizi seçerek rezervasyon talebinizi oluşturun." %}
+<meta name="description" content="{{ description }}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:site_name" content="EYP Motors Rent a Car">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="{{ site }}{{ logo }}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="EYP Motors logosu">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ title }}">
+<meta name="twitter:description" content="{{ description }}">
+<meta name="twitter:image" content="{{ site }}{{ logo }}">
+{% if request.path == '/' or request.path == '/hakkimizda/' or request.path == '/sss/' %}
+<link rel="canonical" href="{{ site }}{{ request.path }}">
+<meta property="og:url" content="{{ site }}{{ request.path }}">
+{% else %}
+<meta name="robots" content="noindex, nofollow, noarchive">
+{% endif %}
+{% if request.path == '/' %}
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"EYP Motors Rent a Car","url":"{{ site }}/","logo":"{{ site }}{{ logo }}"}
+</script>
+{% endif %}
+{% endwith %}

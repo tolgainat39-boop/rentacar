@@ -98,6 +98,8 @@ class BookingTests(TestCase):
         url = page.context["link"].split("testserver")[1]
         self.assertContains(self.client.get(url), "Havale")
         payment = self.client.get(url)
+        self.assertContains(payment, "noindex, nofollow, noarchive")
+        self.assertNotContains(payment, "og:url")
         self.assertContains(payment, f"EYP-{item.pk}")
         self.assertContains(payment, "0383096813000001")
         self.assertContains(payment, "3830968130")
@@ -262,3 +264,11 @@ class DriverPrivacyTests(TestCase):
         item.durum = "iade"
         item.save()
         self.assertNotContains(self.client.get(path), "00123456")
+
+
+class SocialPreviewTests(TestCase):
+    def test_public_pages(self):
+        for path in ("/", "/sss/", "/hakkimizda/"):
+            response = self.client.get(path + "?ref=share")
+            self.assertContains(response, 'property="og:image" content="https://uygunotocar.com/static/eyp/eyp-motors.png"')
+            self.assertContains(response, f'property="og:url" content="https://uygunotocar.com{path}"')

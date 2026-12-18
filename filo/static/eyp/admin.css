@@ -19,7 +19,7 @@
 .ops button:hover,.ops .cta:hover{background:#92112a}
 .ops input{padding:10px;border-radius:7px;background:white;color:#191f2c;border:1px solid #d6dae2}
 .ops .search{margin-bottom:20px}.ops .search input{flex:1;min-width:120px;font-size:15px}
-.metrics,.cols{display:grid;gap:16px;grid-template-columns:repeat(5,1fr)}
+.metrics,.cols{display:grid;gap:16px;grid-template-columns:repeat(6,1fr)}
 .metrics{margin:24px 0 18px}
 .cols{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
 .ops section,.ops .metrics a{background:white;padding:22px;border-radius:14px;border:1px solid #e4e7ec;box-shadow:0 3px 8px #24304405}
@@ -40,7 +40,17 @@
 @media(max-width:620px){
 .ops .metrics{grid-template-columns:repeat(2,1fr);gap:8px}
 .ops .metrics a,.ops section{padding:14px}
-.ops .metrics a:last-child{grid-column:span 2;display:flex;align-items:center;justify-content:space-between}
 .ops h1{font-size:23px}.ops form{gap:6px}.ops input,.ops button,.ops .cta{padding:9px;font-size:13px}
 .ops .line{font-size:14px}
 }
+.ops .line a:not(.cta){color:#374151;line-height:1.65}
+.ops .line form{margin:0}
+.ops .line .cta,.ops .line button{background:#08745c;color:white}
+.paybox{border:1px solid var(--hairline-color);border-radius:18px;background:var(--darkened-bg);padding:clamp(14px,3vw,28px);margin-bottom:22px;overflow-wrap:anywhere}
+.paybox h2{margin:0;font-size:20px;color:var(--body-fg)}
+.paybox h3{font-size:17px;margin:18px 0 8px}
+.paybox .button,#result_list .eyp-action{display:inline-block;border-radius:9px;padding:12px 15px;margin:4px 4px 4px 0;background:#08745c;color:white;font-weight:600;white-space:normal}
+.paybox .iptal,.paybox .reddet{background:transparent;color:var(--link-fg);border:1px solid var(--hairline-color)}
+.paybox #payment-url{box-sizing:border-box;width:100%;max-width:580px;padding:12px;border-radius:8px}
+.eyp-steps{margin-top:14px}
+@media(max-width:760px){.paybox .button{width:100%;text-align:center;box-sizing:border-box}.ops .line form,.ops .line button{width:100%}}

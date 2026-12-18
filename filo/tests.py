@@ -122,12 +122,18 @@ class BookingTests(TestCase):
         staff.force_login(get_user_model().objects.create_superuser(username="demo"))
         path = f"/login/admin/filo/rezervasyon/{item.pk}/change/"
         self.assertContains(staff.get(path), "etkinleştirin")
+        self.assertContains(staff.get("/login/admin/"), "Banka hesaplarını aç")
         Hesap.objects.create(alici="Test", iban="TEST", aktif=True)
         self.assertNotContains(staff.get(path), "wa.me/")
+        dashboard = staff.get("/login/admin/")
+        self.assertContains(dashboard, "Ön onay ver ve link hazırla")
+        self.assertContains(dashboard, f'action="{path}"')
         page = staff.post(path, {"step": "on_onay"}, follow=True)
         item.refresh_from_db()
         self.assertEqual(item.durum, "odeme")
         self.assertContains(page, "Linki kopyala")
+        self.assertContains(staff.get("/login/admin/"), "Ödeme bağlantısı →")
+        self.assertContains(staff.get("/login/admin/filo/rezervasyon/"), "Ödeme bağlantısı")
         self.assertContains(page, "wa.me/905551234567")
         url = page.context["link"].split("testserver")[1]
         self.assertContains(self.client.get(url), "Havale")

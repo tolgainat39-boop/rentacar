@@ -1,0 +1,3 @@
+<p>Ödeme bağlantısı için önce bir banka hesabı etkinleştirin.
+{% if perms.filo.change_hesap %}<a href="{% url 'admin:filo_hesap_changelist' %}">Banka hesaplarını aç →</a>
+{% else %}Hesap ayarları için yöneticinize başvurun.{% endif %}</p>

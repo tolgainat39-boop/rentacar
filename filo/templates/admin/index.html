@@ -14,6 +14,19 @@
 {% endfor %}</div>
 <form class="search" action="/login/admin/filo/rezervasyon/"><input name="q" placeholder="Müşteri, telefon, plaka veya kayıt no" aria-label="Rezervasyon ara"><button>Ara</button></form>
 <div class="cols"><div>
+<section><div class="bar"><h2>Rezervasyonlar ve ödeme</h2><a href="{% url 'admin:filo_rezervasyon_changelist' %}">Tüm kayıtlar →</a></div>
+{% if d.bank_ready == False %}{% include "admin/filo/rezervasyon/bank.html" %}{% endif %}
+{% for r in d.latest %}
+{% url 'admin:filo_rezervasyon_change' r.pk as detail %}
+<div class="line">
+<a href="{{ detail }}"><strong>{{ r.referans }} · {{ r.isim }}</strong><br>{{ r.arac }} · {{ r.baslangic }}<br>{{ r.get_durum_display }}</a>
+{% if perms.filo.change_rezervasyon and d.bank_ready and not r.payment_blocked and r.durum == "bekliyor" %}
+<form method="post" action="{{ detail }}">{% csrf_token %}<button name="step" value="on_onay">Ön onay ver ve link hazırla</button></form>
+{% elif perms.filo.change_rezervasyon and d.bank_ready and not r.payment_blocked and r.durum == "odeme" %}
+<a class="cta" href="{{ detail }}">Ödeme bağlantısı →</a>
+{% else %}<a href="{{ detail }}">Detay →</a>{% endif %}
+</div>
+{% empty %}<p>Henüz rezervasyon yok.</p>{% endfor %}</section>
 <section><div class="bar"><h2>Teslim ve iade</h2>
 <form method="get"><a href="?gun={{ d.prev|date:'Y-m-d' }}" aria-label="Önceki gün">←</a>
 <input type="date" name="gun" aria-label="Tarih" value="{{ d.day|date:'Y-m-d' }}"><button>Göster</button>
@@ -23,9 +36,7 @@
 {% empty %}<p>Seçilen gün için planlı işlem yok.</p>{% endfor %}
 {% if perms.filo.view_arac %}<details><summary>Kiralamaya açık araç kayıtları ({{ d.free|length }})</summary>
 {% for car in d.free %}<a class="line" href="/login/admin/filo/arac/{{ car.pk }}/change/">{{ car }} · {{ car.plaka|default:"Plaka girilmedi" }}</a>{% endfor %}</details>{% endif %}</section>
-<section><div class="bar"><h2>Son rezervasyonlar</h2><a href="/login/admin/filo/rezervasyon/">Tümü →</a></div>
-{% for r in d.latest %}<a class="line" href="/login/admin/filo/rezervasyon/{{ r.pk }}/change/"><span>{{ r.referans }} · {{ r.isim }}<br>{{ r.arac }} {{ r.vites }} · {{ r.baslangic }}</span><b>{{ r.get_durum_display }}</b></a>
-{% empty %}<p>Henüz rezervasyon yok.</p>{% endfor %}</section>
+
 </div><div>
 {% if perms.filo.finance %}<section class="money"><small>{{ d.day|date:"F Y" }} · Onaylı kiralamalar</small>
 <h2>{{ d.rent }} ₺</h2>Depozito toplamı · {{ d.deposits }} ₺<p>Alış tarihine göre hesaplanır.</p></section>{% endif %}

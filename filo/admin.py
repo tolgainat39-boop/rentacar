@@ -65,9 +65,22 @@ class AracAdmin(admin.ModelAdmin):
 
 @admin.register(Rezervasyon)
 class RezervasyonAdmin(admin.ModelAdmin):
-    list_display = ("id", "isim", "telefon", "arac", "vites", "teslim_plaka", "baslangic", "bitis", "tutar", "durum", "belge")
+    list_display = ("customer", "operation", "arac", "baslangic", "bitis", "tutar", "durum", "belge")
     list_filter = ("durum", "vites", "arac", "baslangic", "bitis")
-    ordering = ("-yuklendi", "-pk")
+    ordering = ("-pk",)
+    list_per_page = 25
+
+    @admin.display(description="Rezervasyon / Müşteri", ordering="id")
+    def customer(self, item):
+        return format_html("{} · {}<br>{}", item.referans, item.isim, item.telefon)
+
+    @admin.display(description="İşlem")
+    def operation(self, item):
+        label = {"bekliyor": "Ön onay ve ödeme", "odeme": "Ödeme bağlantısı",
+                 "dekont": "Dekont durumu"}.get(item.durum, "Detay")
+        return format_html('<a class="eyp-action" href="{}">{}</a>',
+                           reverse("admin:filo_rezervasyon_change", args=[item.pk]), label)
+
     search_fields = ("isim", "telefon", "adres", "teslim_plaka", "arac__plaka", "arac__model", "=id")
     readonly_fields = fields = ("isim", "telefon", "adres", "arac", "vites", "teslim_plaka", "baslangic", "bitis",
                                 "toplam", "depozito", "tutar", "durum", "yuklendi", "belge")

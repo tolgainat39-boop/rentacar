@@ -11,13 +11,23 @@
 <p><label for="plaka">Teslim edilecek aracın plakası</label>
 <input id="plaka" name="plaka" required maxlength="15" value="{{ original.arac.plaka|default:'' }}"></p>
 {% endif %}
-{% for key,label in steps.items %}<button class="button" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}
-{% if blocked %}<p>Ödeme kapalı. Tarihi ve araç durumunu kontrol edin.</p>{% endif %}
+<section class="paybox">
+<h2>{{ original.referans }} · {{ original.isim }} · {{ original.tutar|floatformat:"0g" }} ₺</h2>
+<p>{{ original.get_durum_display }}</p>
+{% if original.durum == "bekliyor" or original.durum == "odeme" %}
+<h3>Ödeme bağlantısı</h3>
+{% if not perms.filo.change_rezervasyon %}<p>Bağlantıyı görmek için rezervasyon değiştirme yetkisi gerekiyor.</p>
+{% elif blocked %}<p>{% if not original.arac.aktif %}Araç pasif. Araç kaydını kontrol edin.{% else %}Alış tarihi geçmiş. Geçerli tarihlerle yeni rezervasyon oluşturun.{% endif %}</p>
+{% elif not ready %}{% include "admin/filo/rezervasyon/bank.html" %}
+{% elif not link %}<p>Ön onay verdiğinizde 48 saat geçerli link burada görünecek.</p>
+{% endif %}
+{% elif original.durum == "dekont" %}<p>Dekont alındı. Banka kontrolü bekleniyor. Yeni ödeme bağlantısı kapalı.</p>
+{% else %}<p>Bu durumdaki rezervasyon için ödeme bağlantısı kapalı.</p>{% endif %}
 {% if link %}
 <p><a class="button" target="_blank" rel="noreferrer" href="{{ wa }}">WhatsApp ile ödeme linkini paylaş</a>
 <a href="{{ link }}" target="_blank" rel="noreferrer">Ödeme sayfası ↗</a></p>
 <p>48 saat geçerli bağlantı • Alıcı {{ original.telefon }} · WhatsApp açıldığında mesajı kontrol edip Gönder’e basın.</p>
-<input id="payment-url" readonly style="width:65%" onclick="this.select()" value="{{ link }}">
+<input id="payment-url" readonly aria-label="Ödeme bağlantısı" onclick="this.select()" value="{{ link }}">
 <button type="button" class="button" id="copy-payment">Linki kopyala</button>
 <script>
 document.getElementById("copy-payment").onclick = async function () {
@@ -31,7 +41,7 @@ document.getElementById("copy-payment").onclick = async function () {
   }
 };
 </script>
-{% elif ready == False and not blocked %}
-<p>Önce {% if perms.filo.change_hesap %}<a href="{% url 'admin:filo_hesap_changelist' %}">Banka hesapları</a>{% else %}Banka hesapları{% endif %} bölümünde bir hesap etkinleştirin.</p>
 {% endif %}
+<div class="eyp-steps">{% for key,label in steps.items %}<button class="button {{ key }}" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}
+</div></section>
 {% endblock %}

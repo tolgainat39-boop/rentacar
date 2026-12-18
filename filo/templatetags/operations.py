@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from django import template
 from django.db.models import Count, Sum, Q
 from django.utils import timezone
-from filo.models import Arac, Rezervasyon
+from filo.models import Arac, Rezervasyon, Hesap
 
 register = template.Library()
 
@@ -26,8 +26,10 @@ def operations(request):
         return data
     orders = Rezervasyon.objects.select_related("arac").defer("dekont")
     counts = dict(orders.values_list("durum").annotate(n=Count("pk")))
-    data["cards"] = [(key, title, counts.get(key, 0)) for key, title in
+    data["cards"] = [(key, "Ödeme bekliyor" if key == "odeme" else title, counts.get(key, 0)) for key, title in
                      Rezervasyon._meta.get_field("durum").choices if key != "iptal"]
+    if user.has_perm("filo.change_rezervasyon"):
+        data["bank_ready"] = Hesap.objects.filter(aktif=True).exists()
     data["latest"] = orders.order_by("-pk")[:8]
     data["events"] = orders.filter(durum__in=["onay", "kirada"]).filter(
         Q(baslangic=day) | Q(bitis=day)).order_by("baslangic", "pk")

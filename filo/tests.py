@@ -233,6 +233,34 @@ class BookingTests(TestCase):
         self.assertIn(item.referans, message)
         self.assertIn(page.context["link"], message)
 
+    def test_payment_refresh(self):
+        from django.core import signing
+        from .models import Hesap
+        self.book(0, 2)
+        item = Rezervasyon.objects.get()
+        account = Hesap.objects.create(alici="Test", iban="TEST1", aktif=True)
+        token = signing.dumps([item.pk, 0], salt="mrt-payment")
+        url = f"/odeme/{token}/"
+        page = self.client.get(url)
+        self.assertContains(page, "payment.js")
+        for obj, field, value in [
+            (account, "iban", "TEST2"), (account, "alici", "Yeni alıcı"),
+            (item, "toplam", 1234), (account, "aktif", False),
+            (account, "aktif", True), (item.arac, "model", "Yeni model"),
+            (item, "durum", "onay"), (item, "durum", "kirada"),
+            (item, "yolda", True), (item, "durum", "iade"), (item, "durum", "kirada")
+        ]:
+            headers = {"X-Payment-Version": page.context["revision"]}
+            self.assertEqual(self.client.get(url, headers=headers).status_code, 204)
+            setattr(obj, field, value)
+            obj.save(update_fields=[field])
+            page = self.client.get(url, headers=headers)
+            self.assertEqual(page.status_code, 200)
+            self.assertNotEqual(page.context["revision"], headers["X-Payment-Version"])
+            self.assertIn("no-store", page["Cache-Control"])
+        Rezervasyon.objects.update(durum="iptal")
+        self.assertEqual(self.client.get(url, headers=headers).status_code, 404)
+
     def test_payment(self):
         from django.contrib.auth import get_user_model
         from django.test import Client

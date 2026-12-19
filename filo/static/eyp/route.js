@@ -1,19 +1,6 @@
 (() => {
   const panel = document.querySelector('.route-panel')
   const data = JSON.parse(document.getElementById('route-data')?.textContent || 'null')
-  if (panel.dataset.watch) {
-    setInterval(async () => {
-      if (document.hidden) return
-      try {
-        const response = await fetch('?tracking=1', {cache:'no-store'})
-        if (response.status === 404) return location.reload()
-        if (response.ok) {
-          const latest = await response.json()
-          if (latest.state !== data.state || (data.route && latest.revision !== data.revision)) location.reload()
-        }
-      } catch { /* Retry on the next tick. */ }
-    }, data.route ? 5000 : 30000)
-  }
   const info = document.getElementById('route-info')
   if (!info) return
   const enabled = document.getElementById('simulate')

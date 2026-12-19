@@ -1,4 +1,4 @@
-{% load static operations %}{% site_options as options %}<!doctype html>
+{% load static operations %}{% if not options %}{% site_options as options %}{% endif %}<!doctype html>
 <html lang="tr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{% endblock %}EYP Motors Rent a Car | Türkiye genelinde araç kiralama</title>

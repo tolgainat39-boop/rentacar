@@ -2,25 +2,23 @@
 {% block title %}{% if payment %}Rezervasyon ve ödeme · {% endif %}{% endblock %}
 {% block body %}
 {% if payment %}
-<div class="payment-page">
+{% include "payment_watch.html" %}
+<div class="payment-page" data-version="{{ revision }}">
 <div class="payment-head wrap">
 <div><span>REZERVASYON &nbsp; / &nbsp; {{ item.referans }}</span><h1>Ödeme bilgileri</h1></div>
 <strong>{% if form %}Ödeme bekleniyor{% elif item.customer_state == "yolda" %}Teslimat yolda{% elif item.customer_state == "aktif" %}Kiralama aktif{% else %}{{ item.get_durum_display }}{% endif %}</strong>
 </div>
 {% endif %}
 <main class="wrap"><section class="summary">
-{% if payment and not form and item.durum != "iade" %}{% load static %}
-<div class="route-panel" data-watch="true">
-{{ simulation|json_script:"route-data" }}
-{% if route_text %}
+{% if payment and route_text %}
+<div class="route-panel">
 <a class="route-action route-open" href="?rota=1">
   <svg class="route-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
   <span>{{ route_text.buton }}<small>{{ route_text.alt_yazi }} · {{ route_text.get_buton_uyari_display }}</small></span>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
 </a>
-{% endif %}
 </div>
-<script defer src="{% static 'eyp/route.js' %}?v=4"></script>{% endif %}
+{% endif %}
 {% if payment %}<h2>Rezervasyon özeti</h2><div class="pay-car">{% endif %}
 {% include "photo.html" with car=item.arac %}
 {% if payment %}<div>{% endif %}<h2>{{ item.arac }}</h2>
@@ -59,23 +57,7 @@
   <div><span><small>Rezervasyon numarası</small><b>{{ item.referans }}</b></span><button type="button" aria-label="Rezervasyon numarasını kopyala">Kopyala</button></div>
   <output aria-live="polite"></output>
 </div>
-<script>
-const notice = document.querySelector('.transfer output')
-document.querySelectorAll('.transfer button').forEach(button => {
-  button.addEventListener('click', async () => {
-    const row = button.parentElement
-    const value = row.querySelector('b')
-    try {
-      await navigator.clipboard.writeText(value.dataset.amount || value.textContent)
-      notice.textContent = row.querySelector('small').textContent + ' kopyalandı.'
-    } catch {
-      const selection = window.getSelection()
-      selection.selectAllChildren(value)
-      notice.textContent = 'Pano erişimi yok. Seçili metni elle kopyalayın.'
-    }
-  })
-})
-</script>
+
 <h2><span class="step">2</span>Dekont yükleme</h2>
 {% csrf_token %}{{ form.non_field_errors }}
 <label class="upload-box" for="id_belge">
@@ -85,13 +67,7 @@ document.querySelectorAll('.transfer button').forEach(button => {
 {{ form.belge }}
 </label>
 {{ form.belge.errors }}
-<script>
-const receiptFile = document.getElementById('id_belge')
-receiptFile.accept = 'image/jpeg,image/png'
-receiptFile.onchange = () => {
- document.getElementById('filename').textContent = receiptFile.files[0]?.name || 'Dekont dosyasını seçin'
-}
-</script>
+
 <button class="send-receipt">Dekontu gönder</button>
 <p class="review-note">Ekibimiz ödemenizi kontrol ettikten sonra rezervasyon durumunuzu güncelleyecek.</p>
 </form>

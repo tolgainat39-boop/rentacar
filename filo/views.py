@@ -10,6 +10,7 @@ from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from django.views.decorators.cache import never_cache
 
 from django.views.decorators.debug import sensitive_post_parameters
@@ -159,6 +160,22 @@ class Dekont(forms.Form):
             raise forms.ValidationError("Geçerli bir JPEG veya PNG yükleyin.")
 
 
+def payment_revision(item, account, copy, options):
+    car = item.arac
+    trip = getattr(item, "teslimat", None)
+    values = [
+        item.referans, item.customer_state, item.adim_surum, item.isim, item.telefon[-4:],
+        item.baslangic, item.bitis, item.vites, item.teslim_plaka, item.payment_blocked(),
+        item.indirim, item.ozel_indirim, item.toplam, item.depozito,
+        car.pk, car.model, car.yil, car.kasa, car.fotograf.name,
+        (account.pk, account.alici, account.iban) if account else None,
+        (trip.pk, trip.started, trip.route.get("clock")) if trip else None,
+        [field.value_from_object(copy) for field in copy._meta.fields] if copy else None,
+        options.whatsapp_aktif, options.numara, options.karsilama,
+    ]
+    return salted_hmac("payment-screen", json.dumps(values, default=str), algorithm="sha256").hexdigest()
+
+
 @never_cache
 def payment(request, token):
     try:
@@ -170,17 +187,22 @@ def payment(request, token):
             pk, version = (payload, 0) if isinstance(payload, int) else payload
     except signing.BadSignature:
         raise Http404
-    item = get_object_or_404(Rezervasyon.objects.exclude(durum="iptal"), pk=pk, link_surum=version)
+    item = get_object_or_404(Rezervasyon.objects.select_related("arac", "teslimat").defer("dekont", "surucu_verisi").exclude(durum="iptal"), pk=pk, link_surum=version)
     if request.GET.get("tracking") == "1":
         state = tracking.status(item)
         return JsonResponse({"state": item.customer_state, "revision": state.get("revision")})
+    account = Hesap.objects.filter(aktif=True).first() if not summary and item.durum in ("bekliyor", "odeme") else None
+    copy = tracking.RotaMetni.objects.get(pk=1) if item.durum == "kirada" and hasattr(item, "teslimat") else None
+    options = SiteAyari.objects.get(pk=1)
+    revision = payment_revision(item, account, copy, options)
+    if request.method == "GET" and request.headers.get("X-Payment-Version") == revision:
+        return HttpResponse(status=204)
     if request.GET.get("rota") == "1":
         simulation = tracking.status(item)
         if not simulation.get("route"):
             return redirect("payment", token=token)
         return render(request, "journey.html", {"simulation": simulation, "payment": True,
-                      "item": item, "copy": tracking.RotaMetni.objects.get(pk=1)})
-    account = Hesap.objects.filter(aktif=True).first()
+                      "item": item, "copy": copy, "revision": revision, "options": options})
     form = None
     # Previously issued 48-hour links can still belong to pending requests.
     payable = ("bekliyor", "odeme") if version == 0 else ("odeme",)
@@ -190,8 +212,10 @@ def payment(request, token):
             Rezervasyon.objects.filter(pk=pk, durum=item.durum, link_surum=version, adim_surum=item.adim_surum).update(
                 durum="dekont", dekont=form.cleaned_data["belge"], yuklendi=timezone.now())
             return redirect("payment", token=token)
-    return render(request, "detail.html", {"payment": True, "item": item, "simulation": {"state": item.customer_state}, "route_text": tracking.RotaMetni.objects.get(pk=1) if item.durum == "kirada" and hasattr(item, "teslimat") else None,
-                                           "account": account, "form": form, "summary": summary})
+    return render(request, "detail.html", {
+        "payment": True, "item": item, "route_text": copy, "revision": revision,
+        "account": account, "form": form, "summary": summary, "options": options,
+    })
 
 
 def photo(request, pk):

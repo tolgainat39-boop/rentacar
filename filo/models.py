@@ -153,7 +153,16 @@ class Hesap(models.Model):
 class Mesaj(models.Model):
     metin = models.TextField(
         "WhatsApp mesajı", max_length=1200,
-        default="Merhaba {isim},\nEYP Motors'u tercih ettiğiniz için teşekkür ederiz.\n\n🚗 Araç: {arac}\n📋 Rezervasyon: {rezervasyon}\n💳 Toplam tutar: {tutar}\n\nÖdeme bağlantınız:\n{link}\n\nİyi yolculuklar dileriz.",
+        default=(
+            "Merhaba {isim},\n\n"
+            "Rezervasyonunuza ön onay verilmiştir.\n\n"
+            "Araç: {arac}\nRezervasyon numarası: {rezervasyon}\nToplam tutar: {tutar}\n\n"
+            "Rezervasyonunuzu tamamlamak için aşağıdaki size özel bağlantıdan "
+            "ödeme bilgilerini inceleyebilir ve dekontunuzu yükleyebilirsiniz.\n\n"
+            "{link}\n\n"
+            "Ödemeniz doğrulandığında rezervasyonunuz kesinleşecektir.\n\n"
+            "EYP Motors"
+        ),
         help_text="Kullanılabilir alanlar: {isim}, {rezervasyon}, {arac}, {tutar}, {link}. Linki bir kez ekleyin.",
     )
 

@@ -15,7 +15,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from . import tracking
 from .driver import encrypt_driver
-from .models import Arac, Hesap, Rezervasyon
+from .models import Arac, Hesap, Rezervasyon, SiteAyari
 
 
 ADRESLER = json.loads(Path(__file__).with_name("data").joinpath("adres.json").read_text(encoding="utf-8"))
@@ -84,15 +84,24 @@ class Kisi(forms.ModelForm):
         widgets = {"telefon": forms.TextInput(attrs={"placeholder": "05551234567"})}
 
 
+def rental_price(item):
+    days = (item.bitis - item.baslangic).days
+    rate = SiteAyari.objects.get(pk=1).aylik_indirim if days >= 30 else 0
+    gross = days * item.arac.fiyat
+    item.indirim = (gross * rate + 50) // 100
+    item.toplam = gross - item.indirim
+    item.depozito = item.arac.depozito
+    return [item.arac.fiyat, item.depozito, rate]
+
+
 @never_cache
 def home(request):
     form = Secim(request.POST if request.method == "POST" else None,
                  initial=request.session.get("secim"))
     if form.is_valid():
-        car = form.instance.arac
         request.session.pop("last_booking", None)
         request.session["secim"] = {k: request.POST[k] for k in form.fields}
-        request.session["fiyat"] = [car.fiyat, car.depozito]
+        request.session["fiyat"] = rental_price(form.instance)
         return redirect("kisi")
     return render(request, "home.html", {"cars": form.fields["arac"].queryset, "form": form,
                                          "receipt": request.session.pop("receipt", None)})
@@ -109,12 +118,9 @@ def kisi(request):
             return render(request, "home.html", {"cars": selection.fields["arac"].queryset,
                                                   "form": selection})
         item = selection.instance
-        car = item.arac
-        if request.session["fiyat"] != [car.fiyat, car.depozito]:
+        if request.session.get("fiyat") != rental_price(item):
             request.session["receipt"] = "Fiyat değişti. Lütfen yeniden seçim yapın."
             return redirect("/")
-        item.toplam = (item.bitis - item.baslangic).days * car.fiyat
-        item.depozito = car.depozito
         form = Kisi(request.POST if request.method == "POST" else None, instance=item)
         if form.is_valid():
             item.surucu_verisi = encrypt_driver(form.cleaned_data)

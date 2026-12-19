@@ -354,3 +354,16 @@ main.confirmation{width:min(540px,92%);margin:clamp(32px,8vh,96px) auto;text-ali
  .payment-page .bill{padding:14px}
  .payment-page .renter{padding:12px 0 18px}
 }
+#booking #saving[hidden]{display:none}
+#booking .monthly,#booking #saving,#booking #saving b,.bill .saving :is(dt,dd){color:#087052;font-weight:600}
+.wa-help{position:fixed;z-index:900;right:20px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;background:#087854;color:white;border-radius:28px;box-shadow:0 5px 20px #07342f30;padding:13px 18px;text-decoration:none;font-size:14px;font-weight:600;max-width:min(300px,80vw);overflow-wrap:anywhere}
+.wa-help:hover{background:#066448;color:white}
+.wa-help svg{width:25px;height:25px;flex:none}
+body:has(.wa-help){padding-bottom:90px}
+@media(max-width:940px){
+ .wa-help{padding:13px;right:12px}
+ .wa-help span{pointer-events:none;position:absolute;right:58px;width:max-content;max-width:60vw;padding:10px 14px;border-radius:15px;background:white;color:#085942;box-shadow:0 3px 16px #0f221828;animation:hide-help .25s 6s forwards}
+ .wa-help:focus-visible span{animation:none}
+ @keyframes hide-help{to{opacity:0;visibility:hidden}}
+ body:has(input:focus,textarea:focus,select:focus) .wa-help{display:none}
+}

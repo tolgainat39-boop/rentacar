@@ -35,7 +35,8 @@
 </dl>
 {% endif %}
 <dl class="bill">
-<div><dt>Kira bedeli</dt><dd>{{ item.toplam|floatformat:"0g" }} ₺</dd></div>
+<div><dt>Kira bedeli</dt><dd>{{ item.toplam|add:item.indirim|floatformat:"0g" }} ₺</dd></div>
+{% if item.indirim %}<div class="saving"><dt>Aylık indirim</dt><dd>−{{ item.indirim|floatformat:"0g" }} ₺</dd></div>{% endif %}
 <div><dt>Depozito</dt><dd>{{ item.depozito|floatformat:"0g" }} ₺</dd></div>
 <div class="grand"><dt>Toplam</dt><dd>{{ item.tutar|floatformat:"0g" }} ₺</dd></div>
 </dl>

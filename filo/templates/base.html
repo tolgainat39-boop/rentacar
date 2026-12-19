@@ -1,9 +1,9 @@
-{% load static %}<!doctype html>
+{% load static operations %}{% site_options as options %}<!doctype html>
 <html lang="tr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{% endblock %}EYP Motors Rent a Car | Türkiye genelinde araç kiralama</title>
 {% include "social.html" %}
-<link rel="stylesheet" href="{% static 'eyp/site.css' %}?v=pay6">
+<link rel="stylesheet" href="{% static 'eyp/site.css' %}?v=monthly1">
 </head><body>
 <header><nav class="wrap">
 <a href="/"><img width="115" src="{% static 'eyp/logo.svg' %}" alt="EYP Motors Rent a Car"></a>
@@ -62,4 +62,9 @@ function sizeFooter() {
 sizeFooter()
 compactFooter.addEventListener('change',sizeFooter)
 </script>
+{% if options.whatsapp_aktif and options.numara %}
+<a class="wa-help" href="https://wa.me/{{ options.numara|cut:"+" }}?text=Merhaba%2C%20ara%C3%A7%20kiralama%20hakk%C4%B1nda%20bilgi%20alabilir%20miyim%3F" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp · {{ options.karsilama }}">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" d="M4 17a10 10 0 1 1 4 4l-6 1z"/><path fill="currentColor" d="M8 6q-3 2-1 6t7 6q3 1 4-2l-4-2-1 1q-3-1-4-4l1-1-1-4z"/></svg>
+<span>{{ options.karsilama }}</span></a>
+{% endif %}
 </body></html>

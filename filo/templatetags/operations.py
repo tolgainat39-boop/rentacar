@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from django import template
 from django.db.models import Count, Sum, Q
 from django.utils import timezone
-from filo.models import Arac, Rezervasyon, Hesap
+from filo.models import Arac, Rezervasyon, Hesap, SiteAyari
 
 register = template.Library()
 
@@ -41,3 +41,8 @@ def operations(request):
                              baslangic__month=day.month, baslangic__year=day.year)
         data.update(paid.aggregate(rent=Sum("toplam", default=0), deposits=Sum("depozito", default=0)))
     return data
+
+
+@register.simple_tag
+def site_options():
+    return SiteAyari.objects.get(pk=1)

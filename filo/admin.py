@@ -12,7 +12,7 @@ from django.utils.html import format_html
 
 from . import tracking
 from .driver import decrypt_driver
-from .models import Arac, Hesap, Rezervasyon, Mesaj
+from .models import Arac, Hesap, Rezervasyon, Mesaj, SiteAyari
 
 admin.site.site_header = "EYP Motors • Operasyon"
 admin.site.site_title = "EYP Motors"
@@ -89,7 +89,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
 
     search_fields = ("isim", "telefon", "adres", "teslim_plaka", "arac__plaka", "arac__model", "=id")
     readonly_fields = fields = ("isim", "telefon", "adres", "arac", "vites", "teslim_plaka", "baslangic", "bitis",
-                                "toplam", "depozito", "tutar", "durum", "yuklendi", "belge")
+                                "indirim", "toplam", "depozito", "tutar", "durum", "yuklendi", "belge")
     actions = ["on_onay", "onayla", "iptal", "reddet", "teslim", "iade", "rapor"]
 
     def get_queryset(self, request):
@@ -111,7 +111,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
         return self.fields if self.has_finance_permission(request) else self.fields[:-1]
 
     def get_fieldsets(self, request, obj=None):
-        payment = ["toplam", "depozito", "tutar"]
+        payment = ["indirim", "toplam", "depozito", "tutar"]
         if self.has_finance_permission(request):
             payment.extend(["yuklendi", "belge"])
         return [
@@ -311,3 +311,11 @@ class MesajAdmin(admin.ModelAdmin):
 
 
 admin.site.register(tracking.RotaMetni, MesajAdmin)
+
+
+@admin.register(SiteAyari)
+class SiteAyariAdmin(MesajAdmin):
+    fieldsets = (
+        ("Aylık kiralama", {"fields": ("aylik_indirim",)}),
+        ("WhatsApp desteği", {"fields": ("whatsapp_aktif", "numara", "karsilama")}),
+    )

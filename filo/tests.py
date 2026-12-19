@@ -20,6 +20,42 @@ class BookingTests(TestCase):
             return response
         return self.client.post("/bilgiler/", dict(isim="Test Kullanıcı", telefon="05551234567", toplam=1, **ADDRESS, **DRIVER), follow=True)
 
+    def test_monthly_discount(self):
+        from .models import SiteAyari
+        SiteAyari.objects.update(aylik_indirim=15)
+        for days in (29, 30, 45):
+            self.book(1, days+1)
+            item = Rezervasyon.objects.latest("pk")
+            gross = self.car.fiyat * days
+            saving = (gross * 15 + 50) // 100 if days >= 30 else 0
+            self.assertEqual(item.indirim, saving)
+            self.assertEqual(item.tutar, gross - saving + self.car.depozito)
+        SiteAyari.objects.update(aylik_indirim=0)
+        item.refresh_from_db()
+        self.assertEqual(item.indirim, saving)
+
+    def test_discount_change_requires_review(self):
+        from .models import SiteAyari
+        self.client.post("/", dict(arac=self.car.pk, vites="Manuel", baslangic=self.today,
+                                   bitis=self.today + timedelta(days=30)))
+        SiteAyari.objects.update(aylik_indirim=10)
+        self.assertRedirects(self.client.post("/bilgiler/", {**ADDRESS, **DRIVER}), "/")
+        self.assertFalse(Rezervasyon.objects.exists())
+
+    def test_support_settings(self):
+        from django.contrib.auth import get_user_model
+        self.client.force_login(get_user_model().objects.create_superuser(username="support"))
+        path = "/login/admin/filo/siteayari/1/change/"
+        self.assertNotContains(self.client.get("/"), "wa.me/")
+        data = dict(aylik_indirim=10, whatsapp_aktif="on", karsilama="Size nasıl yardımcı olabiliriz?")
+        self.assertContains(self.client.post(path, data), "geçerli bir WhatsApp")
+        self.assertEqual(self.client.post(path, dict(data, numara="0555 123 45 67")).status_code, 302)
+        self.assertContains(self.client.get("/"), "wa.me/905551234567")
+        self.assertContains(self.client.get("/"), "%10 indirim")
+        data.pop("whatsapp_aktif")
+        self.client.post(path, dict(data, numara="+905551234567"))
+        self.assertNotContains(self.client.get("/sss/"), "wa.me/")
+
     def test_confirmation(self):
         from django.test import Client
         response = self.book(1, 3)

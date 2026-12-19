@@ -4,6 +4,7 @@
 <div class="wrap">
 <form method="post" id="booking">
 <h2>Araç kirala</h2>
+{% if options.aylik_indirim %}<p class="monthly">30 gün ve üzeri kiralamalarda %{{ options.aylik_indirim }} indirim</p>{% endif %}
 {% csrf_token %}{{ form.non_field_errors }}
 <div class="row">
 {% for field in form %}
@@ -25,6 +26,7 @@
 <div class="checkout">
 <output aria-live="polite" hidden>
 <span><span id="duration"></span><b id="rent"></b></span>
+<span id="saving" hidden>Aylık indirim<b></b></span>
 <span>Depozito<b id="deposit"></b></span>
 <span>Toplam<b id="total"></b></span>
 </output>
@@ -69,10 +71,15 @@ function quote(){
  if (summary.hidden) return
  const money=n=>n.toLocaleString('tr-TR')+' ₺'
  const rent=days*Number(car.dataset.price), deposit=Number(car.dataset.deposit)
+ const rate = days >= 30 ? {{ options.aylik_indirim }} : 0
+ const saving = Math.round(rent * rate / 100)
+ const row = document.getElementById('saving')
+ row.hidden = !saving
+ row.querySelector('b').textContent='−'+money(saving)
  document.getElementById('duration').textContent=days+' gün kiralama'
  document.getElementById('rent').textContent=money(rent)
  document.getElementById('deposit').textContent=money(deposit)
- document.getElementById('total').textContent=money(rent+deposit)
+ document.getElementById('total').textContent=money(rent-saving+deposit)
 }
 document.querySelectorAll('article button').forEach(button=>button.onclick=()=>{
  const preference = button.closest('article').querySelector('input:checked')

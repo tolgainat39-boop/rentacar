@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator, RegexValidator
+from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 
@@ -70,6 +70,7 @@ class Rezervasyon(models.Model):
     ])
     baslangic = models.DateField("Alış")
     bitis = models.DateField("İade")
+    indirim = models.PositiveBigIntegerField("Aylık indirim (₺)", default=0, editable=False)
     toplam = models.PositiveBigIntegerField("Toplam (₺)", editable=False)
     adres = models.CharField("Teslimat adresi (il, ilçe ve açık adres)", max_length=350, default="")
     depozito = models.PositiveIntegerField(default=0)
@@ -165,3 +166,34 @@ class RotaMetni(models.Model):
 
     def __str__(self):
         return "Teslimat simülasyonu"
+
+
+class SiteAyari(models.Model):
+    aylik_indirim = models.PositiveSmallIntegerField(
+        "Aylık indirim (%)", default=0, validators=[MaxValueValidator(100)],
+        help_text="30 gün ve üzerindeki kiralamalarda tüm günlere uygulanır. Depozito sabit kalır. Kapatmak için 0 girin.")
+    whatsapp_aktif = models.BooleanField("WhatsApp desteğini göster", default=False)
+    numara = models.CharField("WhatsApp numarası", max_length=30, blank=True,
+                              help_text="Örnek 0555 123 45 67. Yurt dışı için ülke koduyla + işaretini kullanın.")
+    karsilama = models.CharField("Karşılama yazısı", max_length=65, default="Size nasıl yardımcı olabiliriz?")
+
+    class Meta:
+        verbose_name = "İndirim ve WhatsApp desteği"
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return self._meta.verbose_name
+
+    def clean(self):
+        import re
+        number = re.sub(r"[\s()\-]", "", self.numara)
+        if not number and not self.whatsapp_aktif:
+            return
+        if re.fullmatch(r"0?[1-9][0-9]{9}", number):
+            number = "90" + number[-10:]
+        elif number and not number.startswith(("+", "90")):
+            raise ValidationError({"numara": "Türkiye dışındaki numaralara + ve ülke kodu ekleyin."})
+        number = number.removeprefix("+")
+        if not re.fullmatch(r"[1-9][0-9]{7,14}", number) or (number.startswith("90") and len(number) != 12):
+            raise ValidationError({"numara": "Ülke koduyla geçerli bir WhatsApp numarası girin."})
+        self.numara = "+" + number

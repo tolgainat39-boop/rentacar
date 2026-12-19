@@ -1,5 +1,6 @@
 {% extends "admin/change_form.html" %}
 {% block form_top %}
+{% if trip %}{% include "route.html" with simulation=trip %}<p><a href="{{ tracking_link }}" target="_blank" rel="noreferrer">Müşteri ekranını aç · 48 saatlik yeni bağlantı ↗</a></p>{% endif %}
 {% if driver %}<details><summary>Sürücü bilgilerini göster</summary>
 <fieldset class="module aligned"><h2>KABİS · Sürücü bilgileri</h2>
 <div class="form-row">Doğum tarihi <b>{{ driver.dogum }}</b></div>
@@ -10,6 +11,7 @@
 {% if delivery_error %}
 <p role="alert"><strong>{{ delivery_error }}</strong></p>
 {% elif "teslim" in steps %}
+{% include "route.html" with planner=True %}
 <p>Planlanan alış {{ original.baslangic|date:"d.m.Y" }} · İade {{ original.bitis|date:"d.m.Y" }}</p>
 {% if early %}
 <label><input type="checkbox" name="early" value="{{ original.pk }}" required>

@@ -9,6 +9,7 @@
 </div>
 {% endif %}
 <main class="wrap"><section class="summary">
+{% if payment and not form and item.durum != "iade" %}{% include "route.html" %}{% endif %}
 {% if payment %}<h2>Rezervasyon özeti</h2><div class="pay-car">{% endif %}
 {% include "photo.html" with car=item.arac %}
 {% if payment %}<div>{% endif %}<h2>{{ item.arac }}</h2>

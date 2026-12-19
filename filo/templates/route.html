@@ -1,0 +1,31 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'leaflet/leaflet.css' %}">
+<link rel="stylesheet" href="{% static 'eyp/route.css' %}">
+<div class="route-panel" {% if planner %}data-preview="{% url 'route_preview' original.pk %}"{% endif %} {% if payment %}data-watch="true"{% endif %}>
+{% if planner %}
+<label><input type="checkbox" name="simulate" id="simulate"> Teslimat simülasyonu ekle</label>
+<div id="planner" hidden>
+<p><b>Teslimat adresi</b><br>{{ original.adres }}</p>
+<p>Haritayı yakınlaştırıp önce çıkış, sonra adresi doğrulayarak teslim noktasını seçin. Rota için işaretlenen koordinatlar yönlendirme servisine iletilir.</p>
+<button type="button" id="reset-plan">Noktaları temizle</button>
+<button type="button" id="get-plan" disabled>Rotayı hesapla</button>
+<input type="hidden" name="plan" id="plan">
+{% else %}
+{{ simulation|json_script:"route-data" }}
+{% if simulation.route %}
+<h3>Teslimat simülasyonu</h3>
+<p>Canlı konum değildir. Araç simgesi tahmini sürüş süresine göre ilerler.</p>
+{% endif %}
+{% endif %}
+{% if planner or simulation.route %}
+<div class="map-shell">
+<div id="delivery-map" aria-label="Teslimat simülasyonu haritası"></div>
+<strong>Simülasyon · Canlı konum değildir</strong>
+</div>
+<div class="route-legend"><span>A · Çıkış</span><span>B · Teslim noktası</span></div>
+<p id="route-info" role="status">Harita hazırlanıyor…</p>
+{% endif %}
+{% if planner %}</div>{% endif %}
+</div>
+{% if planner or simulation.route %}<script defer src="{% static 'leaflet/leaflet.js' %}"></script>{% endif %}
+<script defer src="{% static 'eyp/route.js' %}"></script>

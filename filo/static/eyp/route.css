@@ -1,0 +1,16 @@
+.route-panel{margin:0 0 24px;font-size:14px;line-height:1.5}
+.route-panel:has(#route-data:only-child){margin:0}
+.route-panel h3{font-size:19px}
+.route-panel p{margin:10px 0}
+.map-shell{position:relative;isolation:isolate;border-radius:16px;overflow:hidden;margin-top:14px}
+#delivery-map{height:clamp(265px,38vh,420px);background:#e9edf1;color:#273549}
+.map-shell>strong{position:absolute;top:10px;right:8px;z-index:1001;border-radius:8px;background:#182941;color:white;padding:7px 9px;font-size:11px;pointer-events:none}
+.route-legend{display:flex;justify-content:space-between;margin-top:10px;font-weight:600}
+.route-panel .route-pin{display:grid;place-items:center;border:2px solid white;box-sizing:border-box;background:#253a55;color:white;border-radius:50%;box-shadow:0 2px 6px #16294155;font:bold 14px system-ui}
+.route-panel .route-pin.car-pin{background:#c21338}
+.route-panel .car-pin svg{width:23px;height:23px;fill:white}
+.route-panel button{border:0;border-radius:10px;padding:12px;margin:3px;background:#243850;color:white;cursor:pointer}
+.route-panel button:disabled{opacity:.55}
+.route-panel #route-info{padding:12px;border-radius:12px;background:#edf2f7;color:#243850;font-weight:600}
+.route-panel .leaflet-control a{color:#193554}
+.route-panel .leaflet-control-attribution{font-size:10px}

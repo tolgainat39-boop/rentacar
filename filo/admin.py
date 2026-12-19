@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.template.response import TemplateResponse
 from django.utils.html import format_html
 
+from . import tracking
 from .driver import decrypt_driver
 from .models import Arac, Hesap, Rezervasyon, Mesaj
 
@@ -128,6 +129,10 @@ class RezervasyonAdmin(admin.ModelAdmin):
         buttons = {key: available[key][2] for key in steps.get(item.durum, [])
                    if key in available} if item and self.has_view_permission(request, item) else {}
         context["steps"] = buttons
+        if "iade" in buttons and hasattr(item, "teslimat"):
+            context["trip"] = tracking.status(item)
+            token = signing.dumps(item.pk, salt="mrt-payment")
+            context["tracking_link"] = request.build_absolute_uri(reverse("payment", args=[token]))
         if "teslim" in buttons:
             context["delivery_error"] = self.delivery_error(item)
             context["early"] = item.baslangic > timezone.localdate()
@@ -194,11 +199,19 @@ class RezervasyonAdmin(admin.ModelAdmin):
                 if error:
                     self.message_user(request, f"{item.referans} · {error}", messages.ERROR)
                     continue
+                if request.POST.get("simulate"):
+                    try:
+                        tracking.create_trip(item, request.POST)
+                    except signing.BadSignature:
+                        self.message_user(request, "Simülasyon için rotayı yeniden hesaplayın.", messages.ERROR)
+                        continue
                 item.teslim_plaka = plate
             elif after in ("odeme", "onay") and item.payment_blocked():
                 reason = "Araç pasif." if not item.arac.aktif else "Alış tarihi geçmiş."
                 self.message_user(request, f"{item.referans} · {reason}", messages.WARNING)
                 continue
+            if after == "iade":
+                tracking.Teslimat.objects.filter(reservation=item).delete()
             previous = item.get_durum_display()
             item.durum = after
             item.save(update_fields=["durum", "teslim_plaka"])

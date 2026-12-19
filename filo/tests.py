@@ -265,6 +265,38 @@ class OperationsTests(TestCase):
         self.assertContains(self.client.get(self.path), "iade tarihi bugünden sonra")
         self.assertNotContains(self.client.get(self.path), 'value="teslim"')
 
+    def test_route_simulation(self):
+        import json
+        from unittest.mock import patch
+        from django.core import signing
+        from .models import Teslimat
+
+        self.r.durum = "onay"
+        self.r.save()
+        endpoint = f"/teslimat/{self.r.pk}/"
+        self.client.force_login(self.staff["Çağrı merkezi"])
+        self.assertEqual(self.client.post(endpoint).status_code, 403)
+        self.client.force_login(self.staff["Filo"])
+        self.assertEqual(self.client.post(endpoint, {"origin": "nan,4"}).status_code, 400)
+        route = {"geometry": {"coordinates": [[29, 41], [29.1, 41.1]]},
+                 "duration": 1200, "distance": 16000}
+        with patch("filo.tracking.urlopen") as fetch:
+            fetch.return_value.__enter__.return_value.read.return_value = json.dumps({
+                "routes": [route], "waypoints": [{"distance": 2}, {"distance": 8}]})
+            response = self.client.post(endpoint, {"origin": "41,29", "destination": "41.1,29.1"})
+        data = {"step": "teslim", "plaka": "34 ABC 123", "simulate": "on", "plan": "invalid"}
+        self.client.post(self.path, data)
+        self.assertFalse(Teslimat.objects.exists())
+        data["plan"] = response.json()["signature"]
+        self.client.post(self.path, data)
+        trip = Teslimat.objects.get()
+        self.assertEqual(trip.route["line"][0], [41, 29])
+        url = "/odeme/" + signing.dumps(self.r.pk, salt="mrt-payment") + "/"
+        self.assertContains(self.client.get(url), "Simülasyon · Canlı konum değildir")
+        self.client.post(self.path, {"step": "iade"})
+        self.assertFalse(Teslimat.objects.exists())
+        self.assertNotContains(self.client.get(url), "delivery-map")
+
     def test_two_rentals_same_model(self):
         other = Rezervasyon.objects.get(pk=self.r.pk)
         other.pk = None

@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
 from django.views.decorators.debug import sensitive_post_parameters
+from . import tracking
 from .driver import encrypt_driver
 from .models import Arac, Hesap, Rezervasyon
 
@@ -159,6 +160,8 @@ def payment(request, token):
     except signing.BadSignature:
         raise Http404
     item = get_object_or_404(Rezervasyon.objects.exclude(durum="iptal"), pk=pk)
+    if request.GET.get("tracking") == "1":
+        return JsonResponse({"state": item.durum})
     account = Hesap.objects.filter(aktif=True).first()
     form = None
     # Previously issued 48-hour links can still belong to pending requests.
@@ -169,7 +172,7 @@ def payment(request, token):
             Rezervasyon.objects.filter(pk=pk, durum__in=payable).update(
                 durum="dekont", dekont=form.cleaned_data["belge"], yuklendi=timezone.now())
             return redirect("payment", token=token)
-    return render(request, "detail.html", {"payment": True, "item": item,
+    return render(request, "detail.html", {"payment": True, "item": item, "simulation": tracking.status(item),
                                            "account": account, "form": form})
 
 

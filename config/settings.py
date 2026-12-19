@@ -140,3 +140,5 @@ if os.environ.get("EYP_LIVE") == "1":
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 3600
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
+ROUTING_URL = os.environ.get("EYP_ROUTING_URL", "https://router.project-osrm.org").rstrip("/")

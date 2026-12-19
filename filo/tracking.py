@@ -1,0 +1,62 @@
+import json
+import math
+from urllib.request import Request, urlopen
+
+from django.conf import settings
+from django.contrib.admin.views.decorators import staff_member_required
+from django.core import signing
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
+
+from .models import Rezervasyon, Teslimat
+
+
+def point(value):
+    lat, lon = map(float, value.split(","))
+    if not (35 <= lat <= 43 and 25 <= lon <= 45):
+        raise ValueError
+    return f"{lon:.4f},{lat:.4f}"
+
+
+@never_cache
+@staff_member_required
+@require_POST
+def preview(request, pk):
+    if not request.user.has_perms(["filo.dispatch", "filo.view_rezervasyon"]):
+        return JsonResponse({}, status=403)
+    get_object_or_404(Rezervasyon, pk=pk, durum="onay")
+    try:
+        start = point(request.POST.get("origin", ""))
+        end = point(request.POST.get("destination", ""))
+    except ValueError:
+        return JsonResponse({"error": "Türkiye içinde iki nokta seçin."}, status=400)
+    url = f"{settings.ROUTING_URL}/route/v1/driving/{start};{end}?overview=simplified&geometries=geojson"
+    try:
+        with urlopen(Request(url, headers={"User-Agent": "EYP-Motors/1.0 (uygunotocar.com)"}), timeout=7) as response:
+            data = json.loads(response.read(1500000))
+        route = data["routes"][0]
+        line = [[lat, lon] for lon, lat in route["geometry"]["coordinates"]]
+        if (len(line) < 2 or not 0 < route["duration"] < 172800 or not route["distance"] > 0
+                or any(not math.isfinite(v) for pair in line for v in pair)
+                or any(p["distance"] > 1000 for p in data["waypoints"])):
+            raise ValueError
+        plan = dict(line=line, seconds=route["duration"], meters=route["distance"])
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return JsonResponse({"error": "Rota alınamadı. Yola yakın iki nokta seçip tekrar deneyin."}, status=422)
+    return JsonResponse({"route": plan, "signature": signing.dumps(plan, salt=f"route-{pk}", compress=True)})
+
+
+def create_trip(item, data):
+    route = signing.loads(data.get("plan", ""), salt=f"route-{item.pk}", max_age=3600)
+    Teslimat.objects.create(reservation=item, route=route)
+
+
+def status(item):
+    result = {"state": item.durum}
+    if item.durum == "kirada" and hasattr(item, "teslimat"):
+        trip = item.teslimat
+        result.update(route=trip.route, elapsed=(timezone.now() - trip.started).total_seconds())
+    return result

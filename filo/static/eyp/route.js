@@ -1,0 +1,123 @@
+(() => {
+  const panel = document.querySelector('.route-panel')
+  const data = JSON.parse(document.getElementById('route-data')?.textContent || 'null')
+  if (panel.dataset.watch) {
+    setInterval(async () => {
+      if (document.hidden) return
+      try {
+        const response = await fetch('?tracking=1', {cache:'no-store'})
+        if (response.status === 404) return location.reload()
+        if (response.ok && (await response.json()).state !== data.state) location.reload()
+      } catch { /* Retry on the next tick. */ }
+    }, 30000)
+  }
+  const info = document.getElementById('route-info')
+  if (!info) return
+  const enabled = document.getElementById('simulate')
+  if (!window.L) {
+    info.textContent = 'Harita yüklenemedi.'
+    if (enabled) enabled.disabled = true
+    return
+  }
+  const map = L.map('delivery-map', {scrollWheelZoom:false}).setView([39,35],5)
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom:19, referrerPolicy:'origin', attribution:'© <a href="https://www.openstreetmap.org/copyright" rel="noreferrer">OpenStreetMap</a> · OSRM'
+  }).addTo(map)
+  tiles.once('tileerror', () => {
+    const warning = document.createElement('p')
+    warning.textContent = 'Harita görüntüsü eksik olabilir. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'
+    info.after(warning)
+  })
+  const layers = L.layerGroup().addTo(map)
+  function pin(point, html, car=false) {
+    const icon = L.divIcon({className:'route-pin'+(car?' car-pin':''), html, iconSize:car?[36,36]:[26,26]})
+    return L.marker(point,{icon,zIndexOffset:car?500:0}).addTo(layers)
+  }
+  function draw(route) {
+    const path = L.polyline(route.line,{weight:5,color:'#3365cf'}).addTo(layers)
+    map.fitBounds(path.getBounds(),{paddingTopLeft:[34,62],paddingBottomRight:[34,40],maxZoom:16})
+    return (route.meters/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})+' km · '+Math.ceil(route.seconds/60)+' dk tahmini sürüş'
+  }
+  if (enabled) {
+    const planner = document.getElementById('planner')
+    const plan = document.getElementById('plan')
+    const calculate = document.getElementById('get-plan')
+    let points = []
+    function reset() {
+      points = []
+      layers.clearLayers()
+      plan.value = ''
+      calculate.disabled = true
+      info.textContent = 'A · Çıkış noktasını seçin.'
+    }
+    enabled.onchange = () => {
+      planner.hidden = !enabled.checked
+      map.invalidateSize()
+      reset()
+    }
+    enabled.onchange()
+    document.getElementById('reset-plan').onclick = reset
+    map.on('click', ({latlng}) => {
+      if (points.length >= 2) return
+      points.push([latlng.lat,latlng.lng])
+      pin(latlng, points.length === 1 ? 'A':'B')
+      calculate.disabled = points.length !== 2
+      info.textContent = calculate.disabled ? 'B · Teslim noktasını seçin.' : 'Rotayı hesaplayın.'
+    })
+    calculate.onclick = async () => {
+      const selection = points
+      calculate.disabled = true
+      info.textContent = 'Rota hesaplanıyor…'
+      try {
+        const response = await fetch(panel.dataset.preview, {method:'POST',body:new URLSearchParams({
+          origin:points[0].join(','),destination:points[1].join(','),
+          csrfmiddlewaretoken:enabled.form.elements.csrfmiddlewaretoken.value
+        })})
+        const result = await response.json()
+        if (selection !== points) return
+        if (!response.ok) throw Error(result.error || 'Rota alınamadı.')
+        info.textContent = draw(result.route)+' · Aracı teslim ettiğinizde simülasyon başlar.'
+        plan.value = result.signature
+      } catch (error) {
+        if (selection === points) {
+          info.textContent = error.message
+          calculate.disabled = false
+        }
+      }
+    }
+    enabled.form.addEventListener('submit',event=>{
+      if (enabled.checked && !plan.value) {
+        event.preventDefault()
+        info.textContent = 'Önce iki noktayı seçip rotayı hesaplayın.'
+        info.scrollIntoView({block:'center'})
+      }
+    })
+    return
+  }
+  const route = data.route
+  const summary = draw(route)
+  const line = route.line.map(p=>L.latLng(p))
+  pin(line[0],'A')
+  pin(line.at(-1),'B')
+  const lengths = [0]
+  for (let i=1;i<line.length;i++) lengths.push(lengths[i-1]+line[i-1].distanceTo(line[i]))
+  const vehicle = pin(line[0],'<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 5h14l3 8v7h-3v-2H5v2H2v-7zm2 2-2 5h14l-2-5zM5 14v2h3v-2zm11 0v2h3v-2z"/></svg>',true)
+  const started = Date.now()/1000-data.elapsed
+  function animate() {
+    const elapsed = Math.max(0,Date.now()/1000-started)
+    if (elapsed >= route.seconds) {
+      layers.removeLayer(vehicle)
+      info.textContent = summary+' · Simülasyon sona erdi. Gerçek teslimat durumu için ekibimizle iletişime geçin.'
+      return
+    }
+    const target = lengths.at(-1)*elapsed/route.seconds
+    const i = lengths.findIndex(n=>n>target)
+    if (i<1) return
+    const f = (target-lengths[i-1])/(lengths[i]-lengths[i-1])
+    const a = line[i-1], b = line[i]
+    vehicle.setLatLng([a.lat+(b.lat-a.lat)*f,a.lng+(b.lng-a.lng)*f])
+    info.textContent = summary+' · Simülasyonda kalan '+Math.ceil((route.seconds-elapsed)/60)+' dk'
+    setTimeout(animate,250)
+  }
+  animate()
+})()

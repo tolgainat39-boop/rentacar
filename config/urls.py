@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from filo import views
+from filo import views, tracking
 from django.views.generic import TemplateView
 # Keep Django's admin namespace and generate the exact slashless login URL.
 routes, app_name, namespace = admin.site.urls
@@ -32,6 +32,7 @@ urlpatterns = [
     path("adresler/", views.adresler, name="adresler"),
     path("bilgiler/", views.kisi, name="kisi"),
     path("talebiniz-alindi/", views.confirmation, name="confirmation"),
+    path("teslimat/<int:pk>/", tracking.preview, name="route_preview"),
     path("odeme/<str:token>/", views.payment, name="payment"),
     path("arac/<int:pk>/", views.photo),
     path("bildirim/", views.receipts),

@@ -136,3 +136,9 @@ class Mesaj(models.Model):
     def render(self, item, url):
         return self.metin.format(isim=item.isim, rezervasyon=item.referans,
                                  arac=str(item.arac), tutar=f"{item.tutar:,} ₺".replace(",", "."), link=url)
+
+
+class Teslimat(models.Model):
+    reservation = models.OneToOneField(Rezervasyon, on_delete=models.CASCADE)
+    route = models.JSONField()
+    started = models.DateTimeField(auto_now_add=True)

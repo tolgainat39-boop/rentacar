@@ -25,14 +25,10 @@ def adresler(request):
 
 
 class Secim(forms.ModelForm):
-    il = forms.ChoiceField(label="İl")
-    ilce = forms.ChoiceField(label="İlçe")
-    mahalle = forms.ChoiceField(label="Mahalle")
-
     class Meta:
         model = Rezervasyon
-        fields = ["arac", "vites", "baslangic", "bitis", "il", "ilce", "mahalle", "adres"]
-        labels = {"adres": "Açık adres", "baslangic": "Alış tarihi", "bitis": "İade tarihi"}
+        fields = ["arac", "vites", "baslangic", "bitis"]
+        labels = {"baslangic": "Alış tarihi", "bitis": "İade tarihi"}
         widgets = {key: forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
                    for key in ["baslangic", "bitis"]}
 
@@ -42,19 +38,8 @@ class Secim(forms.ModelForm):
         self.fields["arac"].empty_label = "Araç seçin"
         self.fields["vites"].required = True
         self.fields["vites"].choices = [("", "Vites seçin"), *Rezervasyon._meta.get_field("vites").choices]
-        self.fields["adres"].widget.attrs["placeholder"] = "Sokak, bina ve daire no"
-        districts = ADRESLER.get(self["il"].value(), {})
-        areas = districts.get(self["ilce"].value(), [])
-        for key, names in (("il", ADRESLER), ("ilce", districts), ("mahalle", areas)):
-            field = self.fields[key]
-            field.choices = [("", field.label + " seçin")] + [(n, n) for n in names]
         for key in ("baslangic", "bitis"):
             self.fields[key].widget.attrs["min"] = timezone.localdate().isoformat()
-
-
-    def clean_adres(self):
-        values = self.cleaned_data
-        return ", ".join(values[k] for k in ("il", "ilce", "mahalle", "adres") if k in values)
 
 
 class Kisi(forms.ModelForm):
@@ -66,6 +51,24 @@ class Kisi(forms.ModelForm):
         max_length=16, widget=forms.TextInput(attrs={"inputmode":"numeric"}),
         error_messages={"invalid": "Sıra numarasını rakamlarla girin."})
 
+    il = forms.ChoiceField(label="İl")
+    ilce = forms.ChoiceField(label="İlçe")
+    mahalle = forms.ChoiceField(label="Mahalle")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["adres"].widget.attrs["placeholder"] = "Sokak, bina ve daire no"
+        districts = ADRESLER.get(self["il"].value(), {})
+        areas = districts.get(self["ilce"].value(), [])
+        for key, names in (("il", ADRESLER), ("ilce", districts), ("mahalle", areas)):
+            field = self.fields[key]
+            field.choices = [("", field.label + " seçin")] + [(n, n) for n in names]
+
+    def clean_adres(self):
+        values = self.cleaned_data
+        return ", ".join(values[k] for k in ("il", "ilce", "mahalle", "adres") if k in values)
+
+
     def clean_dogum(self):
         birth = self.cleaned_data["dogum"]
         if birth >= timezone.localdate():
@@ -75,8 +78,8 @@ class Kisi(forms.ModelForm):
 
     class Meta:
         model = Rezervasyon
-        fields = ["isim", "telefon"]
-        labels = {"telefon": "WhatsApp numarası"}
+        fields = ["isim", "telefon", "dogum", "ehliyet_seri", "ehliyet_sira", "il", "ilce", "mahalle", "adres"]
+        labels = {"adres": "Açık adres", "telefon": "WhatsApp numarası"}
         widgets = {"telefon": forms.TextInput(attrs={"placeholder": "05551234567"})}
 
 

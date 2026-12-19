@@ -7,9 +7,6 @@
 {% csrf_token %}{{ form.non_field_errors }}
 <div class="row">
 {% for field in form %}
-{% if field.name == "il" %}
-<h3 class="delivery"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Teslimat adresi</h3>
-{% endif %}
 <div class="field-{{ field.name }}">
 {% if field.name == "vites" %}
 <fieldset><legend>Vites tercihi</legend>
@@ -25,7 +22,6 @@
 {{ field.errors }}</div>
 {% endfor %}
 </div>
-<div id="address-error" role="alert" hidden>Adresler yüklenemedi. <button type="button">Tekrar dene</button></div>
 <div class="checkout">
 <output aria-live="polite" hidden>
 <span><span id="duration"></span><b id="rent"></b></span>
@@ -62,38 +58,6 @@
 </div><button type="button" id="more" hidden>Daha fazla araç göster ↓</button></section></div>
 <script>
 const form=document.querySelector('form'), fields=form.elements
-const {il, ilce, mahalle} = fields
-const addressError = document.getElementById('address-error')
-let districts = {}
-let version = 0
-function populate(select, names, selected) {
- select.length = 1
- for (const name of names) select.add(new Option(name, name))
- select.value = names.includes(selected) ? selected : ''
- select.disabled = !names.length
-}
-async function loadCity(city, district = '', area = '') {
- const current = ++version
- addressError.hidden = true
- populate(ilce, [])
- populate(mahalle, [])
- if (!city) return
- try {
-  const response = await fetch("{% url 'adresler' %}?il=" + encodeURIComponent(city))
-  if (!response.ok) throw Error()
-  const data = await response.json()
-  if (current !== version) return
-  districts = data
-  populate(ilce, Object.keys(data), district)
-  populate(mahalle, districts[ilce.value] || [], area)
- } catch {
-  if (current === version) addressError.hidden = false
- }
-}
-il.onchange = () => loadCity(il.value)
-ilce.onchange = () => populate(mahalle, districts[ilce.value] || [])
-addressError.querySelector('button').onclick = il.onchange
-loadCity(il.value, ilce.value, mahalle.value)
 function quote(){
  const car=document.querySelector('[data-id="'+fields.arac.value+'"]')
  const days=(fields.bitis.valueAsNumber-fields.baslangic.valueAsNumber)/86400000

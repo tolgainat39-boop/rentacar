@@ -4,6 +4,7 @@ from django.utils import timezone
 from .models import Arac, Rezervasyon
 
 
+ADDRESS = dict(il="Adana", ilce="Seyhan", mahalle="Akkapı Mah", adres="Test Sokak 1")
 DRIVER = dict(dogum="1991-03-24", ehliyet_seri="ZX99", ehliyet_sira="00123456")
 
 
@@ -13,12 +14,11 @@ class BookingTests(TestCase):
         self.today = timezone.localdate()
 
     def book(self, start, end):
-        response = self.client.post("/", dict(arac=self.car.pk, vites="Manuel", adres="Test Sokak 1",
-            il="Adana", ilce="Seyhan", mahalle="Akkapı Mah",
+        response = self.client.post("/", dict(arac=self.car.pk, vites="Manuel",
             baslangic=self.today + timedelta(days=start), bitis=self.today + timedelta(days=end)))
         if response.status_code != 302:
             return response
-        return self.client.post("/bilgiler/", dict(isim="Test Kullanıcı", telefon="05551234567", toplam=1, **DRIVER), follow=True)
+        return self.client.post("/bilgiler/", dict(isim="Test Kullanıcı", telefon="05551234567", toplam=1, **ADDRESS, **DRIVER), follow=True)
 
     def test_confirmation(self):
         from django.test import Client
@@ -32,23 +32,26 @@ class BookingTests(TestCase):
         self.assertRedirects(Client().get(url), "/")
 
     def test_transmission(self):
-        data = dict(arac=self.car.pk, adres="Test", il="Adana", ilce="Seyhan",
-                    mahalle="Akkapı Mah", baslangic=self.today, bitis=self.today+timedelta(days=2))
+        data = dict(arac=self.car.pk, baslangic=self.today, bitis=self.today+timedelta(days=2))
         for invalid in ("", "Geçersiz"):
             self.assertIn("vites", self.client.post("/", dict(data, vites=invalid)).context["form"].errors)
         for choice in ("Manuel", "Otomatik"):
             self.client.post("/", dict(data, vites=choice))
             self.assertContains(self.client.get("/bilgiler/"), choice)
-            self.client.post("/bilgiler/", {"isim":"Deneme", "telefon":"05551234567", **DRIVER})
+            self.client.post("/bilgiler/", {"isim":"Deneme", "telefon":"05551234567", **ADDRESS, **DRIVER})
             self.assertEqual(Rezervasyon.objects.latest("pk").vites, choice)
 
     def test_address(self):
         districts = self.client.get("/adresler/", {"il": "Adana"}).json()
         self.assertIn("Akkapı Mah", districts["Seyhan"])
-        data = dict(arac=self.car.pk, vites="Manuel", il="Ankara", ilce="Seyhan", mahalle="Akkapı Mah",
-                    adres="Test", baslangic=self.today, bitis=self.today + timedelta(days=1))
-        self.assertIn("ilce", self.client.post("/", data).context["form"].errors)
-        self.assertIn("mahalle", self.client.post("/", dict(data, il="Adana", mahalle="X")).context["form"].errors)
+        self.assertNotContains(self.client.get("/"), 'id="id_il"')
+        self.client.post("/", dict(arac=self.car.pk, vites="Manuel", baslangic=self.today,
+                                   bitis=self.today + timedelta(days=1)))
+        self.assertContains(self.client.get("/bilgiler/"), 'id="id_il"')
+        data = dict(isim="Deneme", telefon="05551234567", **DRIVER, **ADDRESS)
+        for key, bad in (("ilce", {"il": "Ankara"}), ("mahalle", {"mahalle": "X"}), ("adres", {"adres": ""})):
+            self.assertIn(key, self.client.post("/bilgiler/", {**data, **bad}).context["form"].errors)
+        self.assertFalse(Rezervasyon.objects.exists())
         self.book(0, 2)
         self.assertEqual(Rezervasyon.objects.get().adres, "Adana, Seyhan, Akkapı Mah, Test Sokak 1")
 
@@ -338,11 +341,10 @@ class DriverPrivacyTests(TestCase):
         today = timezone.localdate()
         contact = dict(isim="Deneme", telefon="05551234567")
         self.assertFalse(Kisi(contact).is_valid())
-        self.assertIn("dogum", Kisi({**contact, **DRIVER, "dogum":today}).errors)
-        self.client.post("/", dict(arac=Arac.objects.first().pk, adres="Test",
-            il="Adana", ilce="Seyhan", mahalle="Akkapı Mah", vites="Manuel",
+        self.assertIn("dogum", Kisi({**contact, **ADDRESS, **DRIVER, "dogum":today}).errors)
+        self.client.post("/", dict(arac=Arac.objects.first().pk, vites="Manuel",
             baslangic=today, bitis=today+timedelta(days=1)))
-        self.client.post("/bilgiler/", {**contact, **DRIVER})
+        self.client.post("/bilgiler/", {**contact, **ADDRESS, **DRIVER})
         item = Rezervasyon.objects.get()
         self.assertNotIn(b"00123456", item.surucu_verisi)
         item.durum = "onay"

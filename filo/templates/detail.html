@@ -7,7 +7,7 @@
 {% include "specs.html" with car=item.arac %}
 <div class="itinerary">
 <p><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>{{ item.baslangic|date:"j M Y" }} → {{ item.bitis|date:"j M Y" }}</p>
-{% if not payment %}<p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{{ item.adres }}</p>{% else %}<p>{{ item.referans }} · {{ item.get_durum_display }}</p>{% endif %}
+{% if payment %}<p>{{ item.referans }} · {{ item.get_durum_display }}</p>{% endif %}
 </div>
 {% if payment %}
 <h3>Kiralayan bilgileri</h3>
@@ -59,9 +59,49 @@ document.querySelectorAll('.transfer button').forEach(button => {
 {% elif item.durum == "kirada" or item.durum == "iade" %}<aside>{{ item.get_durum_display }}</aside>
 {% else %}<aside>Ödeme henüz açık değil. Lütfen çağrı merkezimizle iletişime geçin.</aside>{% endif %}
 {% else %}
-<form method="post"><h2>2 / 2 · Kişisel bilgiler</h2>
+<form method="post" id="customer"><h2>2 / 2 · Kişisel bilgiler</h2>
 <p>Doğum tarihinizi ve sürücü belgesi bilgilerinizi kiralama kaydınızı KABİS bildirimi için hazırlamak amacıyla istiyoruz. Belge fotoğrafı yüklemeniz gerekmez.</p>
-{% csrf_token %}{{ form.as_div }}
+{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}
+{% if field.name == "il" %}<h3>Teslimat adresi</h3><div class="delivery-fields">{% endif %}
+<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+{% endfor %}
+</div>
+<div id="address-error" role="alert" hidden>Adresler yüklenemedi. <button type="button">Tekrar dene</button></div>
+<script>
+const {il, ilce, mahalle} = document.getElementById("customer").elements
+const addressError = document.getElementById('address-error')
+let districts = {}
+let version = 0
+function populate(select, names, selected) {
+ select.length = 1
+ for (const name of names) select.add(new Option(name, name))
+ select.value = names.includes(selected) ? selected : ''
+ select.disabled = !names.length
+}
+async function loadCity(city, district = '', area = '') {
+ const current = ++version
+ addressError.hidden = true
+ populate(ilce, [])
+ populate(mahalle, [])
+ if (!city) return
+ try {
+  const response = await fetch("{% url 'adresler' %}?il=" + encodeURIComponent(city))
+  if (!response.ok) throw Error()
+  const data = await response.json()
+  if (current !== version) return
+  districts = data
+  populate(ilce, Object.keys(data), district)
+  populate(mahalle, districts[ilce.value] || [], area)
+ } catch {
+  if (current === version) addressError.hidden = false
+ }
+}
+il.onchange = () => loadCity(il.value)
+ilce.onchange = () => populate(mahalle, districts[ilce.value] || [])
+addressError.querySelector('button').onclick = il.onchange
+loadCity(il.value, ilce.value, mahalle.value)
+</script>
 <p>Ekibimiz araç ve adres uygunluğunu kontrol ettikten sonra ödeme bağlantınızı WhatsApp üzerinden gönderecek. Rezervasyonunuz ödeme kontrolünden sonra onaylanacak.</p>
 <button>Rezervasyon yap</button></form>
 {% endif %}

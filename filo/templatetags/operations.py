@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from django import template
 from django.db.models import Count, Sum, Q
 from django.utils import timezone
-from filo.models import Arac, Rezervasyon, Hesap, SiteAyari
+from filo.models import Arac, Rezervasyon, Hesap, SiteAyari, discounted_price
 
 register = template.Library()
 
@@ -46,3 +46,9 @@ def operations(request):
 @register.simple_tag
 def site_options():
     return SiteAyari.objects.get(pk=1)
+
+
+@register.simple_tag
+def monthly_offer(daily, rate):
+    gross = daily * 30
+    return {"gross": gross, "net": discounted_price(gross, rate)}

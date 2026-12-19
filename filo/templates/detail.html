@@ -12,10 +12,10 @@
 {% if payment and not form and item.durum != "iade" %}{% load static %}
 <div class="route-panel" data-watch="true">
 {{ simulation|json_script:"route-data" }}
-{% if simulation.available %}
+{% if route_text %}
 <a class="route-action route-open" href="?rota=1">
   <svg class="route-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-  <span>Aracın Konumunu Takip Et<small>Rota simülasyonu · Canlı konum değildir.</small></span>
+  <span>{{ route_text.buton }}<small>{{ route_text.alt_yazi }} · Canlı konum değildir.</small></span>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
 </a>
 {% endif %}
@@ -38,8 +38,9 @@
 </dl>
 {% endif %}
 <dl class="bill">
-<div><dt>Kira bedeli</dt><dd>{{ item.toplam|add:item.indirim|floatformat:"0g" }} ₺</dd></div>
+<div><dt>Kira bedeli</dt><dd>{{ item.kira_brut|floatformat:"0g" }} ₺</dd></div>
 {% if item.indirim %}<div class="saving"><dt>Aylık indirim</dt><dd>−{{ item.indirim|floatformat:"0g" }} ₺</dd></div>{% endif %}
+{% if item.ozel_indirim %}<div class="saving"><dt>Özel indirim</dt><dd>−{{ item.ozel_indirim|floatformat:"0g" }} ₺</dd></div>{% endif %}
 <div><dt>Depozito</dt><dd>{{ item.depozito|floatformat:"0g" }} ₺</dd></div>
 <div class="grand"><dt>Toplam</dt><dd>{{ item.tutar|floatformat:"0g" }} ₺</dd></div>
 </dl>

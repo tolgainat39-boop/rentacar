@@ -4,6 +4,13 @@ from django.db import models
 from django.utils import timezone
 
 
+def discounted_price(gross, rate):
+    """Round the net rental to the nearest 50 TL, halfway up, without a surcharge."""
+    if not rate:
+        return gross
+    return min(gross, ((gross * (100 - rate) + 2500) // 5000) * 50)
+
+
 class Arac(models.Model):
     model = models.CharField(max_length=80)
     yil = models.CharField("Model yılı", max_length=12, blank=True)
@@ -70,6 +77,12 @@ class Rezervasyon(models.Model):
     ])
     baslangic = models.DateField("Alış")
     bitis = models.DateField("İade")
+    ozel_indirim = models.PositiveBigIntegerField("Özel indirim (₺)", default=0, editable=False)
+
+    @property
+    def kira_brut(self):
+        return self.toplam + self.indirim + self.ozel_indirim
+
     indirim = models.PositiveBigIntegerField("Aylık indirim (₺)", default=0, editable=False)
     toplam = models.PositiveBigIntegerField("Toplam (₺)", editable=False)
     adres = models.CharField("Teslimat adresi (il, ilçe ve açık adres)", max_length=350, default="")
@@ -154,6 +167,8 @@ class Teslimat(models.Model):
 
 
 class RotaMetni(models.Model):
+    buton = models.CharField("Takip düğmesi başlığı", max_length=48, default="Aracın Konumunu Takip Et")
+    alt_yazi = models.CharField("Takip düğmesi alt yazısı", max_length=100, default="Rota simülasyonu")
     baslik = models.CharField("Başlık", max_length=80, default="Teslimatta öngörülen rota")
     aciklama = models.TextField("Açıklama", max_length=400, default="Araç simgesi tahmini sürüş süresine göre ilerler. Gerçek teslimat süresi trafik ve yol koşullarına göre değişebilir.")
     etiket = models.CharField("Harita etiketi", max_length=32, default="Öngörülen rota")

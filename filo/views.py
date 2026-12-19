@@ -15,7 +15,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from . import tracking
 from .driver import encrypt_driver
-from .models import Arac, Hesap, Rezervasyon, SiteAyari
+from .models import Arac, Hesap, Rezervasyon, SiteAyari, discounted_price
 
 
 ADRESLER = json.loads(Path(__file__).with_name("data").joinpath("adres.json").read_text(encoding="utf-8"))
@@ -88,8 +88,8 @@ def rental_price(item):
     days = (item.bitis - item.baslangic).days
     rate = SiteAyari.objects.get(pk=1).aylik_indirim if days >= 30 else 0
     gross = days * item.arac.fiyat
-    item.indirim = (gross * rate + 50) // 100
-    item.toplam = gross - item.indirim
+    item.toplam = discounted_price(gross, rate)
+    item.indirim = gross - item.toplam
     item.depozito = item.arac.depozito
     return [item.arac.fiyat, item.depozito, rate]
 
@@ -185,7 +185,7 @@ def payment(request, token):
             Rezervasyon.objects.filter(pk=pk, durum__in=payable).update(
                 durum="dekont", dekont=form.cleaned_data["belge"], yuklendi=timezone.now())
             return redirect("payment", token=token)
-    return render(request, "detail.html", {"payment": True, "item": item, "simulation": {"state": item.customer_state, "available": item.durum == "kirada" and hasattr(item, "teslimat")},
+    return render(request, "detail.html", {"payment": True, "item": item, "simulation": {"state": item.customer_state}, "route_text": tracking.RotaMetni.objects.get(pk=1) if item.durum == "kirada" and hasattr(item, "teslimat") else None,
                                            "account": account, "form": form})
 
 

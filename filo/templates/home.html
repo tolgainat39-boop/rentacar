@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}{% load operations %}{% block body %}
 <div class="hero"><div class="wrap"><h1>Yolculuğunuz<br>kapınızda başlasın.</h1>
 <p>Aracınızı seçin, adresinize getirelim.</p><a href="#filo">Araçları keşfet <span>↓</span></a></div></div>
 <div class="wrap">
@@ -55,7 +55,17 @@
 </div>
 {% if not car.fotograf %}<small>Temsili görsel</small>{% endif %}
 <div class="price"><div><b>{{ car.fiyat }} ₺</b> / gün<small>Depozito {{ car.depozito }} ₺</small></div>
-<button data-deposit="{{ car.depozito }}" data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Seç →</button></div></article>
+<button data-deposit="{{ car.depozito }}" data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Seç →</button></div>
+{% if options.aylik_indirim %}
+{% monthly_offer car.fiyat options.aylik_indirim as offer %}
+{% if offer.net < offer.gross %}
+<div class="month-offer">
+  <div><span>Aylık kiralamaya özel</span><strong>{{ offer.net|floatformat:"0g" }} ₺</strong> / 30 gün</div>
+  <div><b>%{{ options.aylik_indirim }} indirim</b><del>{{ offer.gross|floatformat:"0g" }} ₺</del></div>
+</div>
+{% endif %}
+{% endif %}
+</article>
 {% empty %}Şu an kiralanabilir araç yok.{% endfor %}
 </div><button type="button" id="more" hidden>Daha fazla araç göster ↓</button></section></div>
 <script>
@@ -72,7 +82,7 @@ function quote(){
  const money=n=>n.toLocaleString('tr-TR')+' ₺'
  const rent=days*Number(car.dataset.price), deposit=Number(car.dataset.deposit)
  const rate = days >= 30 ? {{ options.aylik_indirim }} : 0
- const saving = Math.round(rent * rate / 100)
+ const saving = rate ? Math.max(0, rent - Math.round(rent * (100-rate) / 5000) * 50) : 0
  const row = document.getElementById('saving')
  row.hidden = !saving
  row.querySelector('b').textContent='−'+money(saving)

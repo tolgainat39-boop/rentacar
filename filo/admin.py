@@ -12,7 +12,7 @@ from django.utils.html import format_html
 
 from . import tracking
 from .driver import decrypt_driver
-from .models import Arac, Hesap, Rezervasyon, Mesaj, SiteAyari
+from .models import Arac, Hesap, Rezervasyon, Mesaj, SiteAyari, discounted_price
 
 admin.site.site_header = "EYP Motors • Operasyon"
 admin.site.site_title = "EYP Motors"
@@ -89,7 +89,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
 
     search_fields = ("isim", "telefon", "adres", "teslim_plaka", "arac__plaka", "arac__model", "=id")
     readonly_fields = fields = ("isim", "telefon", "adres", "arac", "vites", "teslim_plaka", "baslangic", "bitis",
-                                "indirim", "toplam", "depozito", "tutar", "durum", "yuklendi", "belge")
+                                "indirim", "ozel_indirim", "toplam", "depozito", "tutar", "durum", "yuklendi", "belge")
     actions = ["on_onay", "onayla", "iptal", "reddet", "teslim", "iade", "rapor"]
 
     def get_queryset(self, request):
@@ -111,7 +111,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
         return self.fields if self.has_finance_permission(request) else self.fields[:-1]
 
     def get_fieldsets(self, request, obj=None):
-        payment = ["indirim", "toplam", "depozito", "tutar"]
+        payment = ["indirim", "ozel_indirim", "toplam", "depozito", "tutar"]
         if self.has_finance_permission(request):
             payment.extend(["yuklendi", "belge"])
         return [
@@ -120,9 +120,33 @@ class RezervasyonAdmin(admin.ModelAdmin):
             ("Ödeme", {"fields": payment}),
         ]
 
+    @transaction.atomic
+    def apply_discount(self, request, pk):
+        item = Rezervasyon.objects.select_for_update().get(pk=pk)
+        if not self.has_finance_permission(request) or item.durum not in ("bekliyor", "odeme"):
+            return HttpResponseForbidden()
+        raw = request.POST.get("amount", "").strip()
+        unit = request.POST.get("unit")
+        base = item.toplam + item.ozel_indirim
+        limit = 100 if unit == "percent" else base
+        if unit not in ("percent", "tl") or not raw.isdecimal() or len(raw) > 15 or int(raw) > limit:
+            self.message_user(request, f"0 ile {limit} arasında tam sayı girin.", messages.ERROR)
+        else:
+            old = item.ozel_indirim
+            item.toplam = discounted_price(base, int(raw)) if unit == "percent" else base - int(raw)
+            item.ozel_indirim = base - item.toplam
+            item.save(update_fields=["ozel_indirim", "toplam"])
+            self.log_change(request, item, f"Özel indirim {old} → {item.ozel_indirim} TL")
+            self.message_user(request, f"Yeni toplam {item.tutar} ₺. Açık ödeme sayfası yenilendiğinde güncellenir.")
+        return HttpResponseRedirect(request.path)
+
     def change_view(self, request, object_id, form_url="", extra_context=None):
         item = self.get_object(request, object_id)
         context = {"show_save": False, "show_save_and_continue": False}
+        if item and self.has_finance_permission(request) and item.durum in ("bekliyor", "odeme"):
+            context["discount_base"] = item.toplam + item.ozel_indirim
+            if request.method == "POST" and request.POST.get("step") == "discount":
+                return self.apply_discount(request, item.pk)
         available = self.get_actions(request)
         steps = {"bekliyor": ["on_onay", "iptal"], "odeme": ["iptal"], "dekont": ["onayla", "reddet"],
                  "onay": ["teslim"], "kirada": ["iade"]}

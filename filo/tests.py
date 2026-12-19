@@ -27,12 +27,35 @@ class BookingTests(TestCase):
             self.book(1, days+1)
             item = Rezervasyon.objects.latest("pk")
             gross = self.car.fiyat * days
-            saving = (gross * 15 + 50) // 100 if days >= 30 else 0
+            saving = gross - ((gross * 85 + 2500) // 5000) * 50 if days >= 30 else 0
             self.assertEqual(item.indirim, saving)
             self.assertEqual(item.tutar, gross - saving + self.car.depozito)
         SiteAyari.objects.update(aylik_indirim=0)
         item.refresh_from_db()
         self.assertEqual(item.indirim, saving)
+
+    def test_offer_and_manual_discount(self):
+        from django.contrib.auth import get_user_model
+        from .models import SiteAyari, discounted_price
+        self.car.fiyat = 1000
+        self.car.save()
+        SiteAyari.objects.update(aylik_indirim=15)
+        self.assertContains(self.client.get("/"), "25.500 ₺")
+        self.assertEqual(discounted_price(1500, 15), 1300)
+        self.assertEqual(discounted_price(1300, 15), 1100)
+        self.book(1, 31)
+        item = Rezervasyon.objects.get()
+        self.assertEqual(item.toplam, 25500)
+        self.client.force_login(get_user_model().objects.create_superuser(username="finance"))
+        url = f"/login/admin/filo/rezervasyon/{item.pk}/change/"
+        for unit, amount, expected in [("percent",10,22950),("tl",750,24750),("tl",30000,24750),("tl",0,25500)]:
+            self.client.post(url, {"step":"discount","amount":amount,"unit":unit})
+            item.refresh_from_db()
+            self.assertEqual(item.tutar, expected + self.car.depozito)
+            self.assertEqual(item.kira_brut, 30000)
+        item.durum = "dekont"
+        item.save()
+        self.assertEqual(self.client.post(url, {"step":"discount","amount":99,"unit":"percent"}).status_code, 403)
 
     def test_discount_change_requires_review(self):
         from .models import SiteAyari
@@ -388,6 +411,11 @@ class OperationsTests(TestCase):
         url = "/odeme/" + signing.dumps(self.r.pk, salt="mrt-payment") + "/"
         self.assertNotContains(self.client.get(url), "delivery-map")
         self.assertContains(self.client.get(url), "Aracın Konumunu Takip Et")
+        from .models import RotaMetni
+        RotaMetni.objects.update(buton="Rotayı aç", alt_yazi="Öngörülen güzergâh")
+        page = self.client.get(url)
+        self.assertContains(page, "Rotayı aç")
+        self.assertContains(page, "Öngörülen güzergâh · Canlı konum değildir.")
         url += "?rota=1"
         self.assertContains(self.client.get(url), "Simülasyon · Canlı konum değildir")
         self.assertEqual(self.client.get(url).context["simulation"]["plate"], "34ABC123")

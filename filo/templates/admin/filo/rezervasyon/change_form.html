@@ -40,6 +40,17 @@ Aracı bugün erken teslim ettiğimi onaylıyorum. Planlanan tarihler ve ücret 
 <h2>{{ original.referans }} · {{ original.isim }} · {{ original.tutar|floatformat:"0g" }} ₺</h2>
 <p>{{ original.get_durum_display }}</p>
 {% if original.durum == "bekliyor" or original.durum == "odeme" %}
+{% if discount_base %}
+<details style="margin:16px 0">
+<summary><b>Rezervasyona özel indirim</b> · {{ original.ozel_indirim|floatformat:"0g" }} ₺</summary>
+<p>İndirime esas kira {{ discount_base|floatformat:"0g" }} ₺. Depozito değişmez. Yeni indirim öncekinin yerini alır. Kaldırmak için 0 girin.</p>
+<label for="amount">İndirim</label>
+<input id="amount" name="amount" type="number" min="0" step="1" style="width:100px">
+<select name="unit" aria-label="İndirim türü"><option value="percent">Yüzde (%)</option><option value="tl">Tutar (₺)</option></select>
+<button class="button" type="submit" name="step" value="discount">İndirimi uygula</button>
+<p>Yüzde ile indirimde kalan kira en yakın 50 ₺’ye yuvarlanır.</p>
+</details>
+{% endif %}
 <h3>Ödeme bağlantısı</h3>
 {% if not perms.filo.change_rezervasyon %}<p>Bağlantıyı görmek için rezervasyon değiştirme yetkisi gerekiyor.</p>
 {% elif blocked %}<p>{% if not original.arac.aktif %}Araç pasif. Araç kaydını kontrol edin.{% else %}Alış tarihi geçmiş. Geçerli tarihlerle yeni rezervasyon oluşturun.{% endif %}</p>

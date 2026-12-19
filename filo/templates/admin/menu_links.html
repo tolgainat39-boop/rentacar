@@ -1,0 +1,14 @@
+{% for app in available_apps %}{% for model in app.models %}
+{% if model.object_name == "SiteAyari" and perms.filo.change_siteayari %}
+<a href="{% url 'admin:filo_siteayari_change' 1 %}">İndirim ve WhatsApp desteği</a>
+{% elif model.object_name == "RotaMetni" and perms.filo.change_rotametni %}
+<a href="{% url 'admin:filo_rotametni_change' 1 %}">Rota metinleri</a>
+{% elif model.object_name == "Mesaj" and perms.filo.change_mesaj %}
+<a href="{% url 'admin:filo_mesaj_change' 1 %}">WhatsApp mesajını düzenle</a>
+{% elif model.admin_url and model.object_name != "Arac" and model.object_name != "Rezervasyon" %}
+<a href="{{ model.admin_url }}">{{ model.name }}</a>
+{% endif %}
+{% endfor %}{% endfor %}
+<a href="/">Siteyi aç</a>
+{% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Şifre değiştir</a>{% endif %}
+<form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button>Çıkış yap</button></form>

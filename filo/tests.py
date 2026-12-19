@@ -38,6 +38,24 @@ class BookingTests(TestCase):
         self.assertContains(page, ">Rota metinleri</a>", count=1)
         self.assertContains(page, reverse("admin:filo_rotametni_change", args=[1]))
 
+    def test_dashboard_shortcuts(self):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Permission
+        from django.urls import reverse
+        self.client.force_login(get_user_model().objects.create_superuser(username="dashboard"))
+        page = self.client.get(reverse("admin:index"))
+        self.assertContains(page, "İndirim ve WhatsApp desteği", count=2)
+        for name in ("siteayari", "rotametni", "mesaj"):
+            self.assertContains(page, reverse(f"admin:filo_{name}_change", args=[1]), count=2)
+            self.assertNotContains(page, 'href="' + reverse(f"admin:filo_{name}_changelist") + '"')
+        staff = get_user_model().objects.create_user(username="viewer", is_staff=True)
+        staff.user_permissions.add(Permission.objects.get(codename="view_siteayari"))
+        self.client.force_login(staff)
+        page = self.client.get(reverse("admin:index"))
+        self.assertContains(page, reverse("admin:filo_siteayari_changelist"), count=2)
+        self.assertNotContains(page, reverse("admin:filo_siteayari_change", args=[1]))
+        self.assertNotContains(page, "Rota metinleri")
+
     def test_monthly_discount(self):
         from .models import SiteAyari
         SiteAyari.objects.update(aylik_indirim=15)

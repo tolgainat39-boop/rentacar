@@ -168,3 +168,21 @@ html.night{
  #content #result_list tbody :is(td,th):before{font-size:13px}
  #content .ops :is(button,.cta),#content .paybox .button{min-height:44px;border-radius:13px;padding:12px 15px}
 }
+
+.ops .quick-panel h2{margin:0 0 14px;font-size:17px}
+.quick-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.quick-tools form{margin:0}
+#content .quick-tools :is(a,button){
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ width:100%;height:100%;min-height:48px;box-sizing:border-box;
+ padding:12px 14px;border:1px solid var(--hairline-color);border-radius:12px;
+ background:var(--darkened-bg);color:var(--body-fg);font:600 14px/1.4 system-ui;
+ text-align:left;overflow-wrap:anywhere;
+}
+.quick-tools a::after{content:"";width:7px;height:7px;flex:none;border:solid var(--link-fg);border-width:2px 2px 0 0;transform:rotate(45deg)}
+#content .quick-tools button{color:var(--link-fg)}
+#content .quick-tools :is(a,button):is(:hover,:focus-visible){border-color:var(--link-fg);color:var(--link-fg)}
+@media(max-width:600px){
+ .quick-tools{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #content .quick-tools :is(a,button){font-size:13px;padding:10px}
+}

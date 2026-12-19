@@ -25,11 +25,13 @@ class BookingTests(TestCase):
         from django.urls import reverse
         page = self.client.get("/")
         self.assertNotContains(page, "Temsili görsel")
-        self.assertNotContains(page, "Kasko Dahil")
-        self.car.kasko, self.car.sinirsiz_km, self.car.min_yas = True, True, 21
+        self.assertFalse(Arac.objects.exclude(yil="2025", kasko=True).exists())
+        self.assertContains(page, "Tam Kasko Dahil", count=Arac.objects.filter(aktif=True).count())
+        self.car.kasko, self.car.sinirsiz_km, self.car.min_yas = False, True, 21
         self.car.save()
         page = self.client.get("/")
-        for term in ("Kasko Dahil", "Sınırsız KM", "21+ Yaş"):
+        self.assertContains(page, "Tam Kasko Dahil", count=Arac.objects.filter(aktif=True).count() - 1)
+        for term in ("Sınırsız KM", "21+ Yaş"):
             self.assertContains(page, term, count=1)
         self.client.force_login(get_user_model().objects.create_superuser(username="menu"))
         page = self.client.get(reverse("admin:filo_arac_changelist"))

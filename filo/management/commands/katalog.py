@@ -33,7 +33,6 @@ class Command(BaseCommand):
                 car.detay = row.pop("yakit") + " · " + row.pop("vites")
                 for field, value in row.items():
                     setattr(car, field, value)
-                car.yil = "2025–2026"
                 car.ornek = True
                 car.aktif = options["demo"]
                 car.full_clean()

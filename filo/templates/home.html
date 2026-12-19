@@ -62,7 +62,7 @@
 {% endif %}{% endfor %}
 </div>
 <div class="terms">
-{% if car.kasko %}<span><svg><use href="#ico-shield"/></svg>Kasko Dahil</span>{% endif %}
+{% if car.kasko %}<span><svg><use href="#ico-shield"/></svg>Tam Kasko Dahil</span>{% endif %}
 <span><svg><use href="#ico-coins"/></svg>Depozito {{ car.depozito|floatformat:"0g" }} TL</span>
 </div>
 {% monthly_offer car.fiyat options.aylik_indirim as offer %}

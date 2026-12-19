@@ -13,9 +13,9 @@ def discounted_price(gross, rate):
 
 class Arac(models.Model):
     model = models.CharField(max_length=80)
-    yil = models.CharField("Model yılı", max_length=12, blank=True)
+    yil = models.CharField("Model yılı", max_length=12, default="2025")
     kasa = models.CharField("Kasa", max_length=32, blank=True)
-    kasko = models.BooleanField("Kasko dahil", default=False)
+    kasko = models.BooleanField("Tam kasko dahil", default=True)
     sinirsiz_km = models.BooleanField("Sınırsız kilometre", default=False)
     min_yas = models.PositiveSmallIntegerField("Minimum sürücü yaşı (kartta gösterilir)", blank=True, null=True, validators=[MinValueValidator(18)])
     koltuk = models.PositiveSmallIntegerField("Koltuk sayısı", null=True, blank=True)

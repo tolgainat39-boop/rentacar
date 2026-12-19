@@ -100,6 +100,7 @@ receiptFile.onchange = () => {
 {% elif item.customer_state == "yolda" %}<aside role="status">Aracınız teslim edilmek üzere yola çıkmıştır.</aside>
 {% elif item.customer_state == "aktif" %}<aside>Kiralama işleminiz aktiftir.</aside>
 {% elif item.durum == "iade" %}<aside>{{ item.get_durum_display }}</aside>
+{% elif summary %}<aside>{{ item.get_durum_display }} · Bu bağlantı yalnızca rezervasyon bilgilerini gösterir.</aside>
 {% else %}<aside>Ödeme henüz açık değil. Lütfen çağrı merkezimizle iletişime geçin.</aside>{% endif %}
 {% else %}
 <form method="post" id="customer"><h2>2 / 2 · Kişisel bilgiler</h2>

@@ -251,7 +251,10 @@ class BookingTests(TestCase):
         self.assertContains(staff.get(path), "etkinleştirin")
         self.assertContains(staff.get("/login/admin/"), "Banka hesaplarını aç")
         Hesap.objects.create(alici="Test", iban="TEST", aktif=True)
-        self.assertNotContains(staff.get(path), "wa.me/")
+        pending = staff.get(path)
+        self.assertContains(pending, "wa.me/")
+        summary = pending.context["link"]
+        self.assertIsNone(self.client.get(summary).context["form"])
         dashboard = staff.get("/login/admin/")
         self.assertContains(dashboard, "Ödeme bağlantısı oluştur")
         self.assertContains(staff.get("/login/admin/filo/rezervasyon/"), "Ödeme bağlantısı oluştur")
@@ -261,6 +264,7 @@ class BookingTests(TestCase):
         item.refresh_from_db()
         self.assertEqual(item.durum, "odeme")
         self.assertContains(page, "Linki kopyala")
+        self.assertIsNone(self.client.get(summary).context["form"])
         self.assertContains(staff.get("/login/admin/"), "Ödeme bağlantısı →")
         self.assertContains(staff.get("/login/admin/filo/rezervasyon/"), "Ödeme bağlantısı")
         self.assertContains(page, "wa.me/905551234567")
@@ -358,6 +362,33 @@ class OperationsTests(TestCase):
             self.assertEqual(self.client.post(endpoint).json(), {})
             search.side_effect = TimeoutError()
             self.assertEqual(self.client.post(endpoint).status_code, 503)
+
+    def test_late_approval_and_rejection(self):
+        self.r.durum = "odeme"
+        self.r.dekont = self.r.yuklendi = None
+        self.r.baslangic = timezone.localdate() - timedelta(days=1)
+        self.r.save()
+        self.client.force_login(self.staff["Finans"])
+        page = self.client.get(self.path)
+        verified = page.context["manual_key"]
+        page = self.client.post(self.path, {"step": "manual", "verified": verified}, follow=True)
+        self.assertIn("Rezervasyonunuz onaylandı", page.context["wa_message"])
+        link = page.context["link"]
+        self.assertIn(link, page.context["wa_message"])
+        self.assertIsNone(self.client.get(link).context["form"])
+        reject = {"reject": page.context["reject_key"]}
+        self.client.force_login(self.staff["Filo"])
+        self.assertContains(self.client.get(self.path), 'id="simulate"')
+        self.assertEqual(self.client.post(self.path, reject).status_code, 403)
+        self.client.force_login(self.staff["Finans"])
+        self.client.post(self.path, reject)
+        self.assertEqual(self.client.get(link).status_code, 404)
+        self.undo("onay")
+        self.assertEqual(self.client.get(link).status_code, 404)
+        self.undo("odeme")
+        self.r.bitis = timezone.localdate()
+        self.r.save()
+        self.assertNotContains(self.client.get(self.path), 'id="verify-payment"')
 
     def test_manual_approval(self):
         from django.contrib.admin.models import LogEntry

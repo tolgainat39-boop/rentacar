@@ -15,7 +15,7 @@
 <button class="button" name="clock" value="subtract">Süre azalt</button>
 </div>
 </fieldset>
-{% endif %}<p><a href="{{ tracking_link }}" target="_blank" rel="noreferrer">Müşteri ekranını aç · 48 saatlik yeni bağlantı ↗</a></p>{% endif %}
+{% endif %}<p><a href="{{ link }}" target="_blank" rel="noreferrer">Müşteri ekranını aç · 48 saatlik yeni bağlantı ↗</a></p>{% endif %}
 {% if driver %}<details><summary>Sürücü bilgilerini göster</summary>
 <fieldset class="module aligned"><h2>KABİS · Sürücü bilgileri</h2>
 <div class="form-row">Doğum tarihi <b>{{ driver.dogum }}</b></div>
@@ -26,6 +26,7 @@
 {% if delivery_error %}
 <p role="alert"><strong>{{ delivery_error }}</strong></p>
 {% elif "teslim" in steps %}
+<h2>Teslimat rotası</h2>
 {% include "route.html" with planner=True %}
 <p>Planlanan alış {{ original.baslangic|date:"d.m.Y" }} · İade {{ original.bitis|date:"d.m.Y" }}</p>
 {% if early %}
@@ -40,6 +41,27 @@ Aracı bugün erken teslim ettiğimi onaylıyorum. Planlanan tarihler ve ücret 
 <h2>{{ original.referans }} · {{ original.isim }} · {{ original.tutar|floatformat:"0g" }} ₺</h2>
 <p>{{ original.get_durum_display }}</p>
 {% if original.durum == "bekliyor" or original.durum == "odeme" %}
+{% if not perms.filo.finance %}<p>Dekontsuz onay için finans yetkisi gerekiyor.</p>
+{% elif not manual_key %}<p>Dekontsuz onay kapalı. Araç aktif olmalı ve iade tarihi bugünden sonra olmalı.</p>{% endif %}
+{% endif %}
+{% if manual_key %}
+<div class="manual-confirm">
+<h3>Dekontsuz onay</h3>
+<p>WhatsApp üzerinden gelen dekontu banka hareketiyle karşılaştırın.</p>
+<p><label><input type="checkbox" form="verify-payment" required name="verified" value="{{ manual_key }}">
+{{ original.tutar|floatformat:"0g" }} ₺ tutarındaki ödemenin hesaba geçtiğini doğruladım.</label></p>
+<button class="button" type="submit" form="verify-payment" name="step" value="manual"
+ onclick="if (!this.form.elements.verified.checked) { alert('Önce banka doğrulamasını işaretleyin.'); return false; } return confirm('Rezervasyonu manuel olarak onaylamak istiyor musunuz?')">Rezervasyonu manuel onayla</button>
+</div>
+{% elif original.manuel_onay_oncesi and perms.filo.finance %}
+<p>Manuel onay · Siteye dekont yüklenmedi.</p>
+{% endif %}
+<div class="eyp-steps">{% if not delivery_error %}{% for key,label in steps.items %}<button class="button {{ key }}" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}{% endif %}
+</div>
+{% if reject_key %}
+<button type="submit" class="button reddet" form="reject-order" name="reject" value="{{ reject_key }}" onclick="return confirm('Rezervasyon reddedilsin mi? Bu işlem banka iadesi yapmaz.')">Rezervasyonu reddet</button>
+{% endif %}
+{% if original.durum == "bekliyor" or original.durum == "odeme" %}
 {% if discount_base %}
 <details style="margin:16px 0">
 <summary><b>Rezervasyona özel indirim</b> · {{ original.ozel_indirim|floatformat:"0g" }} ₺</summary>
@@ -51,22 +73,23 @@ Aracı bugün erken teslim ettiğimi onaylıyorum. Planlanan tarihler ve ücret 
 <p>Yüzde ile indirimde kalan kira en yakın 50 ₺’ye yuvarlanır.</p>
 </details>
 {% endif %}
-<h3>Ödeme bağlantısı</h3>
-{% if not perms.filo.change_rezervasyon %}<p>Bağlantıyı görmek için rezervasyon değiştirme yetkisi gerekiyor.</p>
-{% elif blocked %}<p>{% if not original.arac.aktif %}Araç pasif. Araç kaydını kontrol edin.{% else %}Alış tarihi geçmiş. Geçerli tarihlerle yeni rezervasyon oluşturun.{% endif %}</p>
+{% if not payment_open %}<h3>Ödeme bağlantısı</h3>{% endif %}
+{% if not link %}<p>Bağlantıyı görmek için rezervasyon değiştirme yetkisi gerekiyor.</p>
+{% elif blocked %}<p>{% if not original.arac.aktif %}Araç pasif. Araç kaydını kontrol edin.{% else %}Alış tarihi geçtiği için yeni ödeme bağlantısı oluşturulamaz.{% endif %}</p>
 {% elif not ready %}{% include "admin/filo/rezervasyon/bank.html" %}
-{% elif not link %}<p>Ön onay verdiğinizde 48 saat geçerli link burada görünecek.</p>
+{% elif not payment_open and perms.filo.change_rezervasyon %}<p>Ön onay verdiğinizde 48 saat geçerli link burada görünecek.</p>
 {% endif %}
 {% elif original.durum == "dekont" %}<p>Dekont alındı. Banka kontrolü bekleniyor. Yeni ödeme bağlantısı kapalı.</p>
 {% endif %}
 {% if link %}
+<h3>{% if payment_open %}Ödeme bağlantısı ve WhatsApp{% else %}Rezervasyon bağlantısı ve WhatsApp{% endif %}</h3>
 <label for="wa-draft"><strong>WhatsApp mesajı · Bu gönderim için düzenle</strong></label>
-<textarea id="wa-draft" rows="6" maxlength="2000">{{ wa_message }}</textarea>
-{% if perms.filo.change_mesaj %}<a href="{% url 'admin:filo_mesaj_change' 1 %}">Kalıcı mesaj şablonunu düzenle →</a>{% endif %}
-<p><a id="wa-open" class="button" target="_blank" rel="noreferrer" href="{{ wa }}">WhatsApp ile ödeme linkini paylaş</a>
-<a href="{{ link }}" target="_blank" rel="noreferrer">Ödeme sayfası ↗</a></p>
+<textarea id="wa-draft" rows="9" style="width:100%;box-sizing:border-box" maxlength="2000">{{ wa_message }}</textarea>
+{% if payment_open and perms.filo.change_mesaj %}<a href="{% url 'admin:filo_mesaj_change' 1 %}">Kalıcı mesaj şablonunu düzenle →</a>{% endif %}
+<p><a id="wa-open" class="button" target="_blank" rel="noreferrer" href="{{ wa }}">WhatsApp ile paylaş</a>
+<a href="{{ link }}" target="_blank" rel="noreferrer">Müşteri ekranını aç ↗</a></p>
 <p>48 saat geçerli bağlantı • Alıcı {{ original.telefon }} · WhatsApp açıldığında mesajı kontrol edip Gönder’e basın.</p>
-<input id="payment-url" readonly aria-label="Ödeme bağlantısı" onclick="this.select()" value="{{ link }}">
+<input id="payment-url" readonly aria-label="Müşteri bağlantısı" onclick="this.select()" value="{{ link }}">
 <button type="button" class="button" id="copy-payment">Linki kopyala</button>
 <script>
 const draft = document.getElementById("wa-draft");
@@ -90,20 +113,6 @@ document.getElementById("copy-payment").onclick = async function () {
 };
 </script>
 {% endif %}
-{% if manual_key %}
-<details>
-<summary>Siteye dekont yüklenmeden onayla</summary>
-<p>WhatsApp üzerinden gelen dekontu banka hareketiyle karşılaştırın.</p>
-<p><label><input type="checkbox" name="verified" value="{{ manual_key }}">
-{{ original.tutar|floatformat:"0g" }} ₺ tutarındaki ödemenin hesaba geçtiğini doğruladım.</label></p>
-<button class="button" type="submit" name="step" value="manual"
- onclick="if (!this.form.elements.verified.checked) { alert('Önce banka doğrulamasını işaretleyin.'); return false; } return confirm('Rezervasyonu manuel olarak onaylamak istiyor musunuz?')">Rezervasyonu manuel onayla</button>
-</details>
-{% elif original.manuel_onay_oncesi and perms.filo.finance %}
-<p>Manuel onay · Siteye dekont yüklenmedi.</p>
-{% endif %}
-<div class="eyp-steps">{% if not delivery_error %}{% for key,label in steps.items %}<button class="button {{ key }}" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}{% endif %}
-</div>
 {% if undo %}
 <details class="undo-step">
 <summary>Önceki adıma dön</summary>
@@ -127,6 +136,8 @@ document.getElementById("copy-payment").onclick = async function () {
 {% endblock %}
 
 {% block content %}
+{% if manual_key %}<form id="verify-payment" method="post" hidden>{% csrf_token %}</form>{% endif %}
+{% if reject_key %}<form id="reject-order" method="post" hidden>{% csrf_token %}</form>{% endif %}
 {% if undo %}
 <form id="undo-step" method="post" hidden>{% csrf_token %}</form>
 {% endif %}

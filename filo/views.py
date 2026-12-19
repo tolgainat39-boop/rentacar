@@ -163,7 +163,11 @@ class Dekont(forms.Form):
 def payment(request, token):
     try:
         payload = signing.loads(token, salt="mrt-payment", max_age=48*3600)
-        pk, version = (payload, 0) if isinstance(payload, int) else payload
+        summary = isinstance(payload, dict)
+        if summary:
+            pk, version = payload["summary"], payload["version"]
+        else:
+            pk, version = (payload, 0) if isinstance(payload, int) else payload
     except signing.BadSignature:
         raise Http404
     item = get_object_or_404(Rezervasyon.objects.exclude(durum="iptal"), pk=pk, link_surum=version)
@@ -180,14 +184,14 @@ def payment(request, token):
     form = None
     # Previously issued 48-hour links can still belong to pending requests.
     payable = ("bekliyor", "odeme") if version == 0 else ("odeme",)
-    if item.durum in payable and account and not item.payment_blocked():
+    if not summary and item.durum in payable and account and not item.payment_blocked():
         form = Dekont(request.POST, request.FILES) if request.method == "POST" else Dekont()
         if form.is_valid():
             Rezervasyon.objects.filter(pk=pk, durum=item.durum, link_surum=version, adim_surum=item.adim_surum).update(
                 durum="dekont", dekont=form.cleaned_data["belge"], yuklendi=timezone.now())
             return redirect("payment", token=token)
     return render(request, "detail.html", {"payment": True, "item": item, "simulation": {"state": item.customer_state}, "route_text": tracking.RotaMetni.objects.get(pk=1) if item.durum == "kirada" and hasattr(item, "teslimat") else None,
-                                           "account": account, "form": form})
+                                           "account": account, "form": form, "summary": summary})
 
 
 def photo(request, pk):

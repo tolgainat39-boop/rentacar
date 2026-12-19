@@ -147,7 +147,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
         state = item.durum
         if state == "iptal":
             target = item.iptal_oncesi or ("dekont" if item.yuklendi else "bekliyor")
-            if target not in ("bekliyor", "odeme", "dekont"):
+            if target not in ("bekliyor", "odeme", "dekont", "onay"):
                 return None
         else:
             target = {"odeme": "bekliyor", "dekont": "odeme", "onay": item.manuel_onay_oncesi or "dekont",
@@ -156,7 +156,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
             return None
         if state in ("kirada", "iade"):
             allowed = self.has_dispatch_permission(request)
-        elif state in ("dekont", "onay") or target == "dekont":
+        elif state in ("dekont", "onay") or target in ("dekont", "onay"):
             allowed = self.has_finance_permission(request)
         else:
             allowed = self.has_change_permission(request, item)
@@ -208,7 +208,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
             if self.has_finance_permission(request):
                 context["archive"] = item.arsiv.defer("dekont").order_by("-pk")
         if item and self.has_finance_permission(request) and item.durum in ("bekliyor", "odeme"):
-            if not item.payment_blocked() and not item.yuklendi:
+            if item.arac.aktif and item.bitis > timezone.localdate() and not item.yuklendi:
                 context["manual_key"] = f"{item.pk}:{item.durum}:{item.adim_surum}:{item.tutar}"
                 if request.method == "POST" and request.POST.get("step") == "manual":
                     if request.POST.get("verified") != context["manual_key"]:
@@ -231,6 +231,13 @@ class RezervasyonAdmin(admin.ModelAdmin):
                 buttons["ulasti"] = "Müşteriye teslim edildi"
             else:
                 buttons["yola_cikti"] = "Aracın yola çıktığını doğrula"
+        if item and item.durum in ("bekliyor", "odeme", "onay") and self.has_finance_permission(request):
+            if item.durum == "onay" or "iptal" not in buttons:
+                context["reject_key"] = f"{item.pk}:{item.durum}:{item.adim_surum}"
+                if request.method == "POST" and request.POST.get("reject") == context["reject_key"]:
+                    self.transition(request, Rezervasyon.objects.filter(pk=item.pk, adim_surum=item.adim_surum),
+                                    [item.durum], "iptal")
+                    return HttpResponseRedirect(request.path)
         context["steps"] = buttons
         if "iade" in buttons and hasattr(item, "teslimat"):
             if request.method == "POST" and "clock" in request.POST:
@@ -250,8 +257,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
                 return HttpResponseRedirect(request.path)
             context["trip"] = tracking.status(item)
             context["copy"] = tracking.RotaMetni.objects.get(pk=1)
-            token = signing.dumps([item.pk, item.link_surum], salt="mrt-payment")
-            context["tracking_link"] = request.build_absolute_uri(reverse("payment", args=[token]))
+
         if "teslim" in buttons:
             context["delivery_error"] = self.delivery_error(item)
             context["default_origin"] = tracking.default_origin(item.adres)
@@ -259,7 +265,9 @@ class RezervasyonAdmin(admin.ModelAdmin):
         if (item and item.surucu_verisi and item.durum in ("onay", "kirada")
                 and self.has_view_permission(request, item) and request.user.has_perm("filo.kabis")):
             context["driver"] = decrypt_driver(item.surucu_verisi)
-        if item and item.durum in ("bekliyor", "odeme") and self.has_change_permission(request, item):
+        can_share = item and (self.has_change_permission(request, item) or self.has_finance_permission(request)
+                              or ("iade" in buttons or "teslim" in buttons))
+        if can_share and item.durum in ("bekliyor", "odeme"):
             context["blocked"] = item.payment_blocked()
             context["ready"] = Hesap.objects.filter(aktif=True).exists()
             if context["blocked"] or not context["ready"]:
@@ -280,10 +288,23 @@ class RezervasyonAdmin(admin.ModelAdmin):
             else:
                 getattr(self, key)(request, self.get_queryset(request).filter(pk=item.pk))
             return HttpResponseRedirect(request.path)
-        if item and item.durum == "odeme" and context.get("ready") and not context["blocked"]:
-            token = signing.dumps([item.pk, item.link_surum], salt="mrt-payment")
+        if can_share and item.durum != "iptal":
+            payable = item.durum == "odeme" and context["ready"] and not context["blocked"]
+            context["payment_open"] = payable
+            payload = [item.pk, item.link_surum] if payable else {"summary": item.pk, "version": item.link_surum}
+            token = signing.dumps(payload, salt="mrt-payment")
             url = request.build_absolute_uri(reverse("payment", args=[token]))
-            text = Mesaj.objects.get(pk=1).render(item, url)
+            if payable:
+                text = Mesaj.objects.get(pk=1).render(item, url)
+            else:
+                status = {"bekliyor": "Rezervasyon talebiniz alınmıştır.",
+                          "odeme": "Rezervasyon bilgileriniz aşağıdaki bağlantıdadır.",
+                          "dekont": "Dekontunuz alındı. Ödemeniz inceleniyor.",
+                          "onay": "Rezervasyonunuz onaylandı.",
+                          "kirada": "Kiralamanız aktif.",
+                          "iade": "Araç iadeniz kaydedildi."}[item.durum]
+                text = (f"Merhaba {item.isim},\n\n{status}\n\nAraç: {item.arac}\n"
+                        f"Rezervasyon: {item.referans}\n\nRezervasyon detaylarınız:\n{url}\n\nEYP Motors")
             context["wa_message"] = text
             context["link"] = url
             context["wa"] = "https://wa.me/90" + item.telefon[-10:] + "?" + urlencode({"text": text})
@@ -336,7 +357,10 @@ class RezervasyonAdmin(admin.ModelAdmin):
                         self.message_user(request, "Simülasyon için rotayı yeniden hesaplayın.", messages.ERROR)
                         continue
                 item.teslim_plaka = plate
-            elif after in ("odeme", "onay") and item.payment_blocked():
+            elif after == "onay" and (not item.arac.aktif or item.bitis <= timezone.localdate()):
+                self.message_user(request, "Araç pasif veya iade tarihi geçmiş.", messages.ERROR)
+                continue
+            elif after == "odeme" and item.payment_blocked():
                 reason = "Araç pasif." if not item.arac.aktif else "Alış tarihi geçmiş."
                 self.message_user(request, f"{item.referans} · {reason}", messages.WARNING)
                 continue

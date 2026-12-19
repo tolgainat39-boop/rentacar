@@ -306,3 +306,51 @@ main.confirmation{width:min(540px,92%);margin:clamp(32px,8vh,96px) auto;text-ali
 .delivery-fields>div:nth-child(n+3){grid-column:1/-1}
 .delivery-fields select{max-width:100%;text-overflow:ellipsis}
 #customer input[type=date]{display:block;max-width:100%;min-width:0;appearance:none}
+
+.payment-page{--ink:#192940;--muted:#56667a;color:var(--ink);background:linear-gradient(#182941 0 172px,transparent 172px)}
+.payment-page .wrap{max-width:1080px}
+.payment-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:32px 0 24px;color:white}
+.payment-head span{font-size:12px;letter-spacing:.12em;font-weight:650;color:#c6d5e9}
+.payment-head h1{margin-top:6px;font-size:clamp(25px,3vw,34px)}
+.payment-head strong{background:#ffffff15;border:1px solid #ffffff33;border-radius:22px;padding:8px 14px;font-size:13px}
+.payment-page main.wrap{margin:0 auto;grid-template-columns:minmax(0, .93fr) minmax(0,1.07fr);gap:22px}
+.payment-page :is(.summary,form,aside){border-radius:20px;padding:clamp(18px,3vw,32px);box-shadow:0 8px 35px #162d5010}
+.payment-page h2{display:flex;align-items:center;gap:12px;font-size:21px;letter-spacing:-.035em}
+.payment-page h3{font-size:16px}
+.pay-car{display:flex;align-items:center;gap:15px;margin:22px 0 0}
+.pay-car :is(.car,.vehicle-art,.fleet){width:38%;flex:none;margin:0;height:auto}
+.pay-car p,.pay-note,.review-note{color:var(--muted);font-size:14px;line-height:1.6}
+.pay-car p{margin:5px 0 0}
+.payment-page .itinerary{border-bottom:1px solid #ebedf2;padding:4px 0}
+.payment-page .bill dd{white-space:normal;text-align:right}
+.payment-page .renter{background:none;padding:12px 0 22px;font-size:14px}
+.payment-page .step{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#edf1f7;font-size:15px}
+.payment-page .transfer{margin:0 0 24px}
+.payment-page .transfer>div{border-bottom:1px solid #e8edf3;padding:14px 0}
+.payment-page .transfer button{color:#304764;background:#edf2f8;border-radius:10px;padding:9px 12px;font-size:13px}
+.payment-page .transfer button:hover{background:#dde7f3}
+.payment-page .transfer output{color:#13644f;font-size:14px}
+.payment-page .transfer small{font-size:13px;color:var(--muted)}
+.payment-page .transfer b{font-size:15px}
+.payment-page .transfer div:nth-child(2) b{font-size:14px;word-break:break-all}
+.upload-box{position:relative;display:grid;justify-items:center;text-align:center;gap:5px;padding:20px 12px;border:1px dashed #a6b5c9;background:#f7f9fc;border-radius:14px;font-size:15px}
+.upload-box strong{max-width:100%;min-width:0}
+.upload-box small{margin:0;font-weight:400;font-size:13px}
+.upload-box svg{width:26px;fill:none;stroke:#405977;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.upload-box input[type=file]{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.upload-box:focus-within,.upload-box:hover{outline:2px solid #748bac}
+.payment-page .send-receipt{margin:0;background:#c61336;font-weight:650}
+.payment-page .send-receipt:hover{background:#a3102b}
+.review-note{font-size:13px;text-align:center;margin:12px 0 0}
+@media(max-width:840px){
+ .payment-page main.wrap{grid-template-columns:minmax(0,1fr);gap:16px}
+ .payment-head{flex-wrap:wrap;padding:22px 0 18px;gap:10px}
+ .payment-head strong{font-size:12px;padding:5px 10px}
+ .payment-page h2{font-size:19px}
+ .payment-page .transfer>div{flex-wrap:wrap;gap:8px}
+ .payment-page .transfer>div>span{flex:1 1 160px}
+ .payment-page .transfer>div:nth-child(2)>span{flex-basis:100%}
+ .payment-page .transfer>div:nth-child(2) button{width:100%}
+ .payment-page .bill{padding:14px}
+ .payment-page .renter{padding:12px 0 18px}
+}

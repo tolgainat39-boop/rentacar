@@ -1,17 +1,26 @@
 {% extends "base.html" %}
+{% block title %}{% if payment %}Rezervasyon ve ödeme · {% endif %}{% endblock %}
 {% block body %}
+{% if payment %}
+<div class="payment-page">
+<div class="payment-head wrap">
+<div><span>REZERVASYON &nbsp; / &nbsp; {{ item.referans }}</span><h1>Ödeme bilgileri</h1></div>
+<strong>{% if form %}Ödeme bekleniyor{% else %}{{ item.get_durum_display }}{% endif %}</strong>
+</div>
+{% endif %}
 <main class="wrap"><section class="summary">
+{% if payment %}<h2>Rezervasyon özeti</h2><div class="pay-car">{% endif %}
 {% include "photo.html" with car=item.arac %}
-<h2>{{ item.arac }}</h2>
-<p>{{ item.arac.yil }} · {{ item.arac.kasa }}{% if item.vites %} · {{ item.vites }}{% endif %}</p>
-{% include "specs.html" with car=item.arac %}
+{% if payment %}<div>{% endif %}<h2>{{ item.arac }}</h2>
+<p>{% if item.arac.yil %}{{ item.arac.yil }}{% endif %}{% if item.arac.kasa %}{% if item.arac.yil %} · {% endif %}{{ item.arac.kasa }}{% endif %}{% if item.vites %}{% if item.arac.yil or item.arac.kasa %} · {% endif %}{{ item.vites }}{% endif %}</p>
+{% if payment %}</div></div>{% else %}{% include "specs.html" with car=item.arac %}{% endif %}
 <div class="itinerary">
 <p><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>{{ item.baslangic|date:"j M Y" }} → {{ item.bitis|date:"j M Y" }}</p>
-{% if payment %}<p>{{ item.referans }} · {{ item.get_durum_display }}</p>{% endif %}
+
 </div>
 {% if payment %}
 <h3>Kiralayan bilgileri</h3>
-<dl class="bill">
+<dl class="bill renter">
 <div><dt>Ad soyad</dt><dd>{{ item.isim }}</dd></div>
 <div><dt>Telefon</dt><dd>+90 ••• ••• {{ item.telefon|slice:"-4:" }}</dd></div>
 </dl>
@@ -27,11 +36,12 @@
 {% if payment %}
 {% if form %}
 <form method="post" enctype="multipart/form-data">
-<h2>Havale / EFT</h2>
+<h2><span class="step">1</span>Havale / EFT</h2>
+<p class="pay-note">Havale açıklamasına <strong>{{ item.referans }}</strong> yazın. İşlemi onaylamadan önce alıcı adını ve IBAN’ı kontrol edin.</p>
 <div class="transfer">
   <div><span><small>Finans Direktörü · Ad soyad</small><b>{{ account.alici }}</b></span><button type="button" aria-label="Ad soyadı kopyala">Kopyala</button></div>
   <div><span><small>IBAN</small><b>{{ account.iban|cut:" " }}</b></span><button type="button" aria-label="IBAN kopyala">Kopyala</button></div>
-  <div><span><small>Ödenecek tutar</small><b>{{ item.tutar }}</b> ₺</span><button type="button" aria-label="Tutarı kopyala">Kopyala</button></div>
+  <div><span><small>Ödenecek tutar</small><b data-amount="{{ item.tutar }}">{{ item.tutar|floatformat:"0g" }}</b> ₺</span><button type="button" aria-label="Tutarı kopyala">Kopyala</button></div>
   <div><span><small>Rezervasyon numarası</small><b>{{ item.referans }}</b></span><button type="button" aria-label="Rezervasyon numarasını kopyala">Kopyala</button></div>
   <output aria-live="polite"></output>
 </div>
@@ -42,7 +52,7 @@ document.querySelectorAll('.transfer button').forEach(button => {
     const row = button.parentElement
     const value = row.querySelector('b')
     try {
-      await navigator.clipboard.writeText(value.textContent)
+      await navigator.clipboard.writeText(value.dataset.amount || value.textContent)
       notice.textContent = row.querySelector('small').textContent + ' kopyalandı.'
     } catch {
       const selection = window.getSelection()
@@ -52,8 +62,25 @@ document.querySelectorAll('.transfer button').forEach(button => {
   })
 })
 </script>
-<p>Havale açıklamasına rezervasyon numaranızı yazın. Ödeme sonrası dekontunuzu yükleyin.</p>
-{% csrf_token %}{{ form.as_div }}<button>Dekontu gönder</button></form>
+<h2><span class="step">2</span>Dekont yükleme</h2>
+{% csrf_token %}{{ form.non_field_errors }}
+<label class="upload-box" for="id_belge">
+<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+<strong id="filename" aria-live="polite">Dekont dosyasını seçin</strong>
+<small>JPEG veya PNG · En fazla 5 MB</small>
+{{ form.belge }}
+</label>
+{{ form.belge.errors }}
+<script>
+const receiptFile = document.getElementById('id_belge')
+receiptFile.accept = 'image/jpeg,image/png'
+receiptFile.onchange = () => {
+ document.getElementById('filename').textContent = receiptFile.files[0]?.name || 'Dekont dosyasını seçin'
+}
+</script>
+<button class="send-receipt">Dekontu gönder</button>
+<p class="review-note">Ekibimiz ödemenizi kontrol ettikten sonra rezervasyon durumunuzu güncelleyecek.</p>
+</form>
 {% elif item.durum == "dekont" %}<aside>Dekontunuz alındı. Ödemeniz inceleniyor.</aside>
 {% elif item.durum == "onay" %}<aside>Rezervasyonunuz onaylandı.</aside>
 {% elif item.durum == "kirada" or item.durum == "iade" %}<aside>{{ item.get_durum_display }}</aside>
@@ -102,8 +129,9 @@ ilce.onchange = () => populate(mahalle, districts[ilce.value] || [])
 addressError.querySelector('button').onclick = il.onchange
 loadCity(il.value, ilce.value, mahalle.value)
 </script>
-<p>Ekibimiz araç ve adres uygunluğunu kontrol ettikten sonra ödeme bağlantınızı WhatsApp üzerinden gönderecek. Rezervasyonunuz ödeme kontrolünden sonra onaylanacak.</p>
+<p>Ekibimiz araç ve adres uygunluğunu kontrol ettikten sonra ödeme bağlantınızı gönderecektir. Rezervasyonunuz tüm kontroller sağlandıktan sonra onaylanacaktır.</p>
 <button>Rezervasyon yap</button></form>
 {% endif %}
 </main>
+{% if payment %}</div>{% endif %}
 {% endblock %}

@@ -384,10 +384,30 @@ body:has(.wa-help){padding-bottom:90px}
  .route-open small{font-size:12px}
 }
 
-.month-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;padding:15px 16px;border-radius:16px;background:linear-gradient(110deg,#e2f7ee,#f1faf6);border:1px solid #c7eadc;color:#225d4b;font-size:13px}
-.month-offer span,.month-offer del{display:block}
-.month-offer span{font-weight:650;margin-bottom:4px}
-.month-offer strong{color:#065f45;font-size:22px;letter-spacing:-.04em}
-.month-offer b{display:inline-block;padding:4px 10px;background:#087658;color:white;border-radius:20px;font-size:12px}
-.month-offer del{text-align:right;margin-top:6px;color:#526d64}
 .route-open>span{min-width:0;overflow-wrap:anywhere}
+
+.cards article:not([hidden]){display:flex;flex-direction:column;min-width:0;container-type:inline-size;background:linear-gradient(#f5f7fb,white 35%);border:1px solid #e5e8ef;overflow-wrap:anywhere}
+.cards article h3{margin:0;font-size:24px;letter-spacing:-.04em}
+.cards article h3:after{content:"";display:block;width:48px;height:4px;background:#d30830;border-radius:4px;margin:10px 0 18px}
+.facts,.extras,.terms,.rates span{display:flex;align-items:center}
+.facts svg,.terms svg,.rates svg{width:17px;height:17px;fill:none;stroke:#d30830;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.facts{font-size:clamp(11px,3.6cqi,13px);font-weight:600;align-items:stretch;text-align:center}
+.facts span{flex:1 1 auto;min-width:0;padding:0 4px;display:grid;justify-items:center;align-content:start;gap:6px;line-height:1.3}
+.facts span+span{border-left:1px solid #e3e6ed}
+.facts svg{width:20px;height:20px}
+.extras,.terms{flex-wrap:wrap;gap:6px;font-size:12px}
+.extras{margin-top:12px;color:#565f73;justify-content:center}
+.extras span+span:before{content:"· ";margin-right:3px}
+.cards .shift{margin:16px 0}
+.terms{margin-top:auto;padding:5px 0 17px;color:#ba0929;font-weight:700}
+.terms span{border:1px solid #f1b9c3;border-radius:24px;padding:8px 10px;display:flex;align-items:center;gap:5px}
+.rates{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #edf0f4;padding:16px 0;gap:6px;font-size:clamp(12px,4.25cqi,15px)}
+.rates span{gap:5px;color:#535c6c;font-weight:600}
+.rates div+div{text-align:right}
+.rates div+div span{justify-content:end}
+.rates strong{font-size:clamp(18px,6.8cqi,24px);letter-spacing:-.035em}
+.saving{grid-column:1/-1;font-size:13px}
+.saving b{background:#ffe1e7;color:#ac0c2a;padding:3px 7px;border-radius:6px}
+.saving del{color:#666f81;margin-left:5px}
+.cards article button{width:100%;border-radius:14px}
+@container (max-width:285px){.facts{flex-wrap:wrap;row-gap:10px}.facts span{flex-basis:30%}.terms span{padding:6px;font-size:11px}}

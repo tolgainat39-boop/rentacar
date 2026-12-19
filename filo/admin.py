@@ -28,6 +28,7 @@ class AracAdmin(admin.ModelAdmin):
     fieldsets = (
         ("Araç", {"fields": ("model", "detay", "fotograf", "aktif")}),
         ("Fiyatlandırma", {"fields": ("fiyat", "depozito")}),
+        ("Kartta gösterilecek koşullar", {"fields": ("kasko", "sinirsiz_km", "min_yas")}),
         ("Özellikler", {"fields": ("yil", "kasa", "motor", "koltuk", "bagaj", "donanim")}),
         ("Filo ve bakım", {"fields": ("plaka", "kilometre", "bakim", "ornek")}),
     )

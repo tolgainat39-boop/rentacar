@@ -41,30 +41,39 @@
 <select id="fuel" aria-label="Yakıt"><option value="">Tüm yakıtlar</option></select>
 <select id="seats" aria-label="Koltuk"><option value="">Tüm koltuklar</option><option value="5">5 koltuk</option><option value="7">7+ koltuk</option></select>
 <button type="button" id="reset">Temizle</button>
-</div><div class="cards">
+</div>{% include "card_icons.html" %}<div class="cards">
 {% for car in cars %}
 <article data-kasa="{{ car.kasa }}" data-seats="{{ car.koltuk|default:0 }}" data-fuel="{{ car.yakit }}">
-<div class="badges"><span>{{ car.kasa }}</span><span>{{ car.yil }}</span></div>
-<h3>{{ car.model }}</h3>
 {% include "photo.html" %}
-{% include "specs.html" %}
+<h3>{{ car.model }}</h3>
+<div class="facts">
+{% if car.yakit %}<span><svg><use href="#ico-fuel"/></svg>{{ car.yakit }}</span>{% endif %}
+<span><svg><use href="#ico-wheel"/></svg><b class="gear-label">Vites seçimi</b></span>
+{% if car.yil %}<span><svg><use href="#ico-date"/></svg>{{ car.yil }}</span>{% endif %}
+{% if car.sinirsiz_km %}<span><svg><use href="#ico-road"/></svg>Sınırsız KM</span>{% endif %}
+{% if car.min_yas %}<span><svg><use href="#ico-driver"/></svg>{{ car.min_yas }}+ Yaş</span>{% endif %}
+</div>
+{% if car.kasa or car.koltuk or car.bagaj or car.motor or car.donanim %}
+<div class="extras">{% if car.kasa %}<span>{{ car.kasa }}</span>{% endif %}{% if car.koltuk %}<span>{{ car.koltuk }} koltuk</span>{% endif %}{% if car.bagaj %}<span>{{ car.bagaj }} L bagaj</span>{% endif %}{% if car.motor %}<span>{{ car.motor }}</span>{% endif %}{% if car.donanim %}<span>{{ car.donanim }}</span>{% endif %}</div>
+{% endif %}
 <div class="shift" role="group" aria-label="{{ car.model }} vites tercihi">
 {% for value,label in form.fields.vites.choices %}{% if value %}
 <label><input type="radio" name="shift-{{ car.pk }}" value="{{ value }}"><span>{{ label }}</span></label>
 {% endif %}{% endfor %}
 </div>
-{% if not car.fotograf %}<small>Temsili görsel</small>{% endif %}
-<div class="price"><div><b>{{ car.fiyat }} ₺</b> / gün<small>Depozito {{ car.depozito }} ₺</small></div>
-<button data-deposit="{{ car.depozito }}" data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Seç →</button></div>
-{% if options.aylik_indirim %}
-{% monthly_offer car.fiyat options.aylik_indirim as offer %}
-{% if offer.net < offer.gross %}
-<div class="month-offer">
-  <div><span>Aylık kiralamaya özel</span><strong>{{ offer.net|floatformat:"0g" }} ₺</strong> / 30 gün</div>
-  <div><b>%{{ options.aylik_indirim }} indirim</b><del>{{ offer.gross|floatformat:"0g" }} ₺</del></div>
+<div class="terms">
+{% if car.kasko %}<span><svg><use href="#ico-shield"/></svg>Kasko Dahil</span>{% endif %}
+<span><svg><use href="#ico-coins"/></svg>Depozito {{ car.depozito|floatformat:"0g" }} TL</span>
 </div>
+{% monthly_offer car.fiyat options.aylik_indirim as offer %}
+<div class="rates">
+<div><span><svg><use href="#ico-date"/></svg>Günlük Fiyat</span><strong>{{ car.fiyat|floatformat:"0g" }} TL</strong></div>
+<div><span><svg><use href="#ico-tag"/></svg>Aylık Kiralama</span><strong>{{ offer.net|floatformat:"0g" }} TL</strong></div>
+{% if offer.net < offer.gross %}
+<div class="saving"><b>%{{ options.aylik_indirim }} indirim</b> <del>{{ offer.gross|floatformat:"0g" }} TL</del></div>
 {% endif %}
-{% endif %}
+</div>
+<button data-deposit="{{ car.depozito }}" data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Aracı Seç →</button>
 </article>
 {% empty %}Şu an kiralanabilir araç yok.{% endfor %}
 </div><button type="button" id="more" hidden>Daha fazla araç göster ↓</button></section></div>
@@ -112,14 +121,18 @@ let limit = 9
 const normalize = value => value.toLowerCase().replaceAll('ı','i').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 for (const name of new Set(cards.map(c=>c.dataset.kasa).filter(Boolean).sort())) bodyType.add(new Option(name,name))
 for (const name of new Set(cards.map(c=>c.dataset.fuel).filter(Boolean).sort())) fuel.add(new Option(name,name))
+function showGear(input){
+ input.closest('article').querySelector('.gear-label').textContent=input.nextElementSibling.textContent
+}
 function syncPreference(){
  const choice = document.querySelector('input[name="shift-'+fields.arac.value+'"][value="'+fields.vites.value+'"]')
- if (choice) choice.checked=true
+ if (choice) {choice.checked=true; showGear(choice)}
 }
 fields.vites.forEach(input=>input.onchange=syncPreference)
 fields.arac.onchange=syncPreference
 syncPreference()
 document.querySelector('.cards').onchange=event=>{
+ showGear(event.target)
  if (event.target.name==='shift-'+fields.arac.value) fields.vites.value=event.target.value
 }
 function filterCars(){

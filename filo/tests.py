@@ -20,6 +20,22 @@ class BookingTests(TestCase):
             return response
         return self.client.post("/bilgiler/", dict(isim="Test Kullanıcı", telefon="05551234567", toplam=1, **ADDRESS, **DRIVER), follow=True)
 
+    def test_card_terms_and_route_menu(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+        page = self.client.get("/")
+        self.assertNotContains(page, "Temsili görsel")
+        self.assertNotContains(page, "Kasko Dahil")
+        self.car.kasko, self.car.sinirsiz_km, self.car.min_yas = True, True, 21
+        self.car.save()
+        page = self.client.get("/")
+        for term in ("Kasko Dahil", "Sınırsız KM", "21+ Yaş"):
+            self.assertContains(page, term, count=1)
+        self.client.force_login(get_user_model().objects.create_superuser(username="menu"))
+        page = self.client.get(reverse("admin:filo_arac_changelist"))
+        self.assertContains(page, ">Rota metinleri</a>", count=1)
+        self.assertContains(page, reverse("admin:filo_rotametni_change", args=[1]))
+
     def test_monthly_discount(self):
         from .models import SiteAyari
         SiteAyari.objects.update(aylik_indirim=15)
@@ -40,7 +56,7 @@ class BookingTests(TestCase):
         self.car.fiyat = 1000
         self.car.save()
         SiteAyari.objects.update(aylik_indirim=15)
-        self.assertContains(self.client.get("/"), "25.500 ₺")
+        self.assertContains(self.client.get("/"), "25.500 TL")
         self.assertEqual(discounted_price(1500, 15), 1300)
         self.assertEqual(discounted_price(1300, 15), 1100)
         self.book(1, 31)

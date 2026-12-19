@@ -18,13 +18,13 @@
 {% if simulation.route %}
 <h3>{{ copy.baslik }}</h3>
 <p>{{ copy.aciklama }}</p>
-<p id="route-copy" data-left="{{ copy.kalan }}" data-end="{{ copy.bitis }}"><b>Simülasyon · Canlı konum değildir</b></p>
+<p id="route-copy" data-left="{{ copy.kalan }}" data-end="{{ copy.bitis }}"><b>{{ copy.get_sayfa_uyari_display }}</b></p>
 {% endif %}
 {% endif %}
 {% if planner or simulation.route %}
 <div class="map-shell">
 <div id="delivery-map" aria-label="Teslimat simülasyonu haritası"></div>
-<strong>{% if copy %}{{ copy.etiket }}<br>{% endif %}Simülasyon · Canlı konum değildir</strong>
+<strong>{% if copy %}{{ copy.etiket }}<br>{{ copy.get_harita_uyari_display }}{% else %}Simülasyon · Canlı konum değildir{% endif %}</strong>
 </div>
 <div class="route-legend"><span>A · Çıkış</span><span>B · Teslim noktası</span></div>
 <p id="route-info" role="status">Harita hazırlanıyor…</p>

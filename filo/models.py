@@ -170,6 +170,19 @@ class Teslimat(models.Model):
 
 
 class RotaMetni(models.Model):
+    UYARILAR = (
+        ("standart", "Simülasyon · Canlı konum değildir"),
+        ("tahmini", "Tahmini rota · Canlı takip yok"),
+        ("gps", "Rota simülasyonu · GPS verisi içermez"),
+        ("ornek", "Örnek rota · Gerçek konumu göstermez"),
+    )
+    buton_uyari = models.CharField("Takip düğmesi uyarısı", max_length=16,
+        choices=(("kisa", "Canlı konum değildir."), *UYARILAR), default="kisa")
+    sayfa_uyari = models.CharField("Rota açıklaması altındaki uyarı", max_length=16,
+        choices=UYARILAR, default="standart")
+    harita_uyari = models.CharField("Harita üzerindeki uyarı", max_length=16,
+        choices=UYARILAR, default="standart")
+
     buton = models.CharField("Takip düğmesi başlığı", max_length=48, default="Aracın Konumunu Takip Et")
     alt_yazi = models.CharField("Takip düğmesi alt yazısı", max_length=100, default="Rota simülasyonu")
     baslik = models.CharField("Başlık", max_length=80, default="Teslimatta öngörülen rota")

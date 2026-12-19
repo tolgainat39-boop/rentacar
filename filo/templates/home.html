@@ -73,7 +73,7 @@
 <div class="saving"><b>%{{ options.aylik_indirim }} indirim</b> <del>{{ offer.gross|floatformat:"0g" }} TL</del></div>
 {% endif %}
 </div>
-<button data-deposit="{{ car.depozito }}" data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Aracı Seç →</button>
+<button data-deposit="{{ car.depozito }}" data-id="{{ car.pk }}" data-price="{{ car.fiyat }}">Aracı Seç <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
 </article>
 {% empty %}Şu an kiralanabilir araç yok.{% endfor %}
 </div><button type="button" id="more" hidden>Daha fazla araç göster ↓</button></section></div>

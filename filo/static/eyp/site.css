@@ -409,5 +409,18 @@ body:has(.wa-help){padding-bottom:90px}
 .saving{grid-column:1/-1;font-size:13px}
 .saving b{background:#ffe1e7;color:#ac0c2a;padding:3px 7px;border-radius:6px}
 .saving del{color:#666f81;margin-left:5px}
-.cards article button{width:100%;border-radius:14px}
 @container (max-width:285px){.facts{flex-wrap:wrap;row-gap:10px}.facts span{flex-basis:30%}.terms span{padding:6px;font-size:11px}}
+.cards article button{
+ display:flex;align-items:center;justify-content:center;gap:12px;width:100%;
+ min-height:52px;padding:10px 18px;border-radius:15px;font-size:16px;font-weight:700;
+ background:linear-gradient(110deg,#da143b,#bc1032);box-shadow:0 5px 12px #b7082926;
+}
+.cards article button svg{
+ width:26px;height:26px;padding:5px;border-radius:50%;background:white;
+ stroke:#c31134;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none;
+}
+.cards article button:focus-visible{outline:3px solid #18243b;outline-offset:3px}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+ .cards article button svg{transition:transform .18s ease}
+ .cards article button:hover svg{transform:translateX(3px)}
+}

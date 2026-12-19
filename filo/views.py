@@ -161,7 +161,7 @@ def payment(request, token):
         raise Http404
     item = get_object_or_404(Rezervasyon.objects.exclude(durum="iptal"), pk=pk)
     if request.GET.get("tracking") == "1":
-        return JsonResponse({"state": item.durum})
+        return JsonResponse({"state": item.customer_state})
     account = Hesap.objects.filter(aktif=True).first()
     form = None
     # Previously issued 48-hour links can still belong to pending requests.

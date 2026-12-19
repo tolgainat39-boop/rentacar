@@ -48,6 +48,14 @@ class Arac(models.Model):
 class Rezervasyon(models.Model):
     surucu_verisi = models.BinaryField(null=True, editable=False)
     vites = models.CharField("Vites tercihi", max_length=8, blank=True, choices=[("Manuel", "Manuel"), ("Otomatik", "Otomatik")])
+    yolda = models.BooleanField(default=False, editable=False)
+
+    @property
+    def customer_state(self):
+        if self.durum == "kirada":
+            return "yolda" if self.yolda else "aktif"
+        return self.durum
+
     teslim_plaka = models.CharField("Teslim plakası", max_length=15, blank=True, editable=False)
     onek = models.CharField(max_length=3, default="EYP", editable=False)
 

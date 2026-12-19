@@ -67,7 +67,7 @@ def create_trip(item, data):
 
 
 def status(item):
-    result = {"state": item.durum}
+    result = {"state": item.customer_state}
     if item.durum == "kirada" and hasattr(item, "teslimat"):
         trip = item.teslimat
         result.update(route=trip.route, elapsed=(timezone.now() - trip.started).total_seconds())

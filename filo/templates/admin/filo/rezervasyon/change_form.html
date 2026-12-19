@@ -17,6 +17,7 @@
 <label><input type="checkbox" name="early" value="{{ original.pk }}" required>
 Aracı bugün erken teslim ettiğimi onaylıyorum. Planlanan tarihler ve ücret değişmeyecek.</label>
 {% endif %}
+<p><label><input type="checkbox" name="dispatch_confirmed" value="{{ original.pk }}"> Araç müşteri adresine doğru yola çıktı. Müşteriye bildir.</label></p>
 <p><label for="plaka">Teslim edilecek aracın plakası</label>
 <input id="plaka" name="plaka" required maxlength="15" value="{{ original.arac.plaka|default:'' }}"></p>
 {% endif %}

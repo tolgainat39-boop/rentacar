@@ -5,7 +5,7 @@
 <div class="payment-page">
 <div class="payment-head wrap">
 <div><span>REZERVASYON &nbsp; / &nbsp; {{ item.referans }}</span><h1>Ödeme bilgileri</h1></div>
-<strong>{% if form %}Ödeme bekleniyor{% else %}{{ item.get_durum_display }}{% endif %}</strong>
+<strong>{% if form %}Ödeme bekleniyor{% elif item.customer_state == "yolda" %}Teslimat yolda{% elif item.customer_state == "aktif" %}Kiralama aktif{% else %}{{ item.get_durum_display }}{% endif %}</strong>
 </div>
 {% endif %}
 <main class="wrap"><section class="summary">
@@ -84,7 +84,9 @@ receiptFile.onchange = () => {
 </form>
 {% elif item.durum == "dekont" %}<aside>Dekontunuz alındı. Ödemeniz inceleniyor.</aside>
 {% elif item.durum == "onay" %}<aside>Rezervasyonunuz onaylandı.</aside>
-{% elif item.durum == "kirada" or item.durum == "iade" %}<aside>{{ item.get_durum_display }}</aside>
+{% elif item.customer_state == "yolda" %}<aside role="status">Aracınız teslim edilmek üzere yola çıkmıştır.</aside>
+{% elif item.customer_state == "aktif" %}<aside>Kiralama işleminiz aktiftir.</aside>
+{% elif item.durum == "iade" %}<aside>{{ item.get_durum_display }}</aside>
 {% else %}<aside>Ödeme henüz açık değil. Lütfen çağrı merkezimizle iletişime geçin.</aside>{% endif %}
 {% else %}
 <form method="post" id="customer"><h2>2 / 2 · Kişisel bilgiler</h2>

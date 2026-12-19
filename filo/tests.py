@@ -281,6 +281,19 @@ class OperationsTests(TestCase):
         self.client.force_login(self.staff["Filo"])
         self.assertContains(self.client.get(self.path), "default-origin")
 
+    def test_customer_dispatch(self):
+        from django.core import signing
+        self.r.durum = "onay"
+        self.r.save()
+        self.client.force_login(self.staff["Filo"])
+        self.client.post(self.path, {"step": "teslim", "plaka": "34 ABC 123", "dispatch_confirmed": self.r.pk})
+        url = "/odeme/" + signing.dumps(self.r.pk, salt="mrt-payment") + "/"
+        page = self.client.get(url)
+        self.assertNotContains(page, "Kirada")
+        self.assertContains(page, "Aracınız teslim edilmek üzere yola çıkmıştır.")
+        self.client.post(self.path, {"step": "ulasti"})
+        self.assertNotContains(self.client.get(url), "yola çıkmıştır")
+
     def test_route_simulation(self):
         import json
         from unittest.mock import patch
@@ -312,6 +325,8 @@ class OperationsTests(TestCase):
         self.assertEqual(trip.route["line"][0], [41, 29])
         url = "/odeme/" + signing.dumps(self.r.pk, salt="mrt-payment") + "/"
         self.assertContains(self.client.get(url), "Simülasyon · Canlı konum değildir")
+        self.assertNotContains(self.client.get(url), "yola çıkmıştır")
+        self.assertNotContains(self.client.get(url), "Kirada")
         self.client.post(self.path, {"step": "iade"})
         self.assertFalse(Teslimat.objects.exists())
         self.assertNotContains(self.client.get(url), "delivery-map")

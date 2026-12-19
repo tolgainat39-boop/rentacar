@@ -128,6 +128,11 @@ class RezervasyonAdmin(admin.ModelAdmin):
                  "onay": ["teslim"], "kirada": ["iade"]}
         buttons = {key: available[key][2] for key in steps.get(item.durum, [])
                    if key in available} if item and self.has_view_permission(request, item) else {}
+        if "iade" in buttons:
+            if item.yolda:
+                buttons["ulasti"] = "Müşteriye teslim edildi"
+            else:
+                buttons["yola_cikti"] = "Aracın yola çıktığını doğrula"
         context["steps"] = buttons
         if "iade" in buttons and hasattr(item, "teslimat"):
             context["trip"] = tracking.status(item)
@@ -149,7 +154,17 @@ class RezervasyonAdmin(admin.ModelAdmin):
             key = request.POST.get("step")
             if key not in buttons:
                 return HttpResponseForbidden()
-            getattr(self, key)(request, self.get_queryset(request).filter(pk=item.pk))
+            if key in ("yola_cikti", "ulasti"):
+                underway = key == "yola_cikti"
+                with transaction.atomic():
+                    changed = Rezervasyon.objects.filter(pk=item.pk, durum="kirada", yolda=not underway).update(yolda=underway)
+                    if changed:
+                        if not underway:
+                            tracking.Teslimat.objects.filter(reservation=item).delete()
+                        self.log_change(request, item, buttons[key])
+                        self.message_user(request, "Müşteri ekranı güncellendi.")
+            else:
+                getattr(self, key)(request, self.get_queryset(request).filter(pk=item.pk))
             return HttpResponseRedirect(request.path)
         if item and item.durum == "odeme" and context.get("ready") and not context["blocked"]:
             token = signing.dumps(item.pk, salt="mrt-payment")
@@ -215,7 +230,10 @@ class RezervasyonAdmin(admin.ModelAdmin):
                 tracking.Teslimat.objects.filter(reservation=item).delete()
             previous = item.get_durum_display()
             item.durum = after
-            item.save(update_fields=["durum", "teslim_plaka"])
+            item.yolda = after == "kirada" and request.POST.get("dispatch_confirmed") == str(item.pk)
+            if item.yolda:
+                note += " · Fiilî çıkış doğrulandı"
+            item.save(update_fields=["durum", "teslim_plaka", "yolda"])
             self.log_change(request, item, f"{previous} → {item.get_durum_display()}{note}")
             count += 1
         if count:

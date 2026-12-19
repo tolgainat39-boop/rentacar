@@ -367,3 +367,19 @@ body:has(.wa-help){padding-bottom:90px}
  @keyframes hide-help{to{opacity:0;visibility:hidden}}
  body:has(input:focus,textarea:focus,select:focus) .wa-help{display:none}
 }
+
+.route-action{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:12px 17px;border-radius:15px;font:600 14px/1.4 system-ui,sans-serif;letter-spacing:-.015em;text-decoration:none}
+.route-action svg{flex:none;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.route-action:focus-visible{outline:3px solid #5182ce;outline-offset:4px}
+.route-back{background:#eff3f9;color:#203755;border:1px solid #dee6f0}
+.route-back:hover,.route-back:active{color:#132945;background:#e1e9f4}
+.route-open{width:100%;padding:17px;gap:14px;margin-bottom:24px;background:linear-gradient(115deg,#192a44,#2a456a);color:white;font-size:16px;box-shadow:0 6px 15px #16294620}
+.route-open:hover,.route-open:active{color:white;background:#132945}
+.route-open .route-symbol{background:#ce1638;width:42px;height:42px;padding:10px;border-radius:14px}
+.route-open small{margin-top:3px;color:#dbe6f7;font:400 13px/1.45 system-ui,sans-serif}
+.route-open svg:last-child{margin-left:auto}
+@media(max-width:480px){
+ .route-open{padding:14px 12px;gap:10px;font-size:14px}
+ .route-open .route-symbol{width:36px;height:36px;padding:8px;border-radius:12px}
+ .route-open small{font-size:12px}
+}

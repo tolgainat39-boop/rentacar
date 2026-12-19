@@ -13,8 +13,11 @@
 <div class="route-panel" data-watch="true">
 {{ simulation|json_script:"route-data" }}
 {% if simulation.available %}
-<a class="edit-choice" href="?rota=1">Aracın Konumunu Takip Et →</a>
-<small>Rota simülasyonu · Canlı konum değildir.</small>
+<a class="route-action route-open" href="?rota=1">
+  <svg class="route-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+  <span>Aracın Konumunu Takip Et<small>Rota simülasyonu · Canlı konum değildir.</small></span>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+</a>
 {% endif %}
 </div>
 <script defer src="{% static 'eyp/route.js' %}?v=4"></script>{% endif %}

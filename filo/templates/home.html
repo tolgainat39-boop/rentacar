@@ -4,12 +4,37 @@
 <div class="wrap">
 <form method="post" id="booking">
 <h2>Araç kirala</h2>
-<p>Model ve vites tercihinizi ödeme öncesinde teyit ediyoruz.</p>
 {% csrf_token %}{{ form.non_field_errors }}
-<div class="row">{% for field in form %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
-<button>Devam et &nbsp; →</button></div>
+<div class="row">
+{% for field in form %}
+{% if field.name == "il" %}
+<h3 class="delivery"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Teslimat adresi</h3>
+{% endif %}
+<div class="field-{{ field.name }}">
+{% if field.name == "vites" %}
+<fieldset><legend>Vites tercihi</legend>
+<div class="shift">{% for value,label in field.field.choices %}{% if value %}
+<label><input type="radio" name="vites" value="{{ value }}" required {% if field.value == value %}checked{% endif %}><span>{{ label }}</span></label>
+{% endif %}{% endfor %}</div></fieldset>
+{% else %}
+<label for="{{ field.id_for_label }}">{{ field.label }}</label>
+{% if field.name == "baslangic" or field.name == "bitis" %}
+<span class="date-wrap">{{ field }}<span aria-hidden="true"></span></span>
+{% else %}{{ field }}{% endif %}
+{% endif %}
+{{ field.errors }}</div>
+{% endfor %}
+</div>
 <div id="address-error" role="alert" hidden>Adresler yüklenemedi. <button type="button">Tekrar dene</button></div>
-<output aria-live="polite"></output>
+<div class="checkout">
+<output aria-live="polite" hidden>
+<span><span id="duration"></span><b id="rent"></b></span>
+<span>Depozito<b id="deposit"></b></span>
+<span>Toplam<b id="total"></b></span>
+</output>
+<button>Devam et <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+</div>
+<small>Model ve vites tercihinizi ödeme öncesinde teyit ediyoruz.</small>
 </form>
 <section id="filo"><div class="fleet-title"><h2>Araçlarımız</h2><span id="count" aria-live="polite"></span></div>
 <div class="filters">
@@ -72,7 +97,18 @@ loadCity(il.value, ilce.value, mahalle.value)
 function quote(){
  const car=document.querySelector('[data-id="'+fields.arac.value+'"]')
  const days=(fields.bitis.valueAsNumber-fields.baslangic.valueAsNumber)/86400000
- form.querySelector('output').value=car && days>0 ? days+' gün · '+(days*car.dataset.price).toLocaleString('tr-TR')+' ₺ kira + '+car.dataset.deposit+' ₺ depozito = '+(days*car.dataset.price+Number(car.dataset.deposit)).toLocaleString('tr-TR')+' ₺':''
+ for (const date of [fields.baslangic,fields.bitis]) {
+  date.nextElementSibling.textContent=date.value ? date.valueAsDate.toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : 'Tarih seç'
+ }
+ const summary=form.querySelector('output')
+ summary.hidden=!(car && days>0)
+ if (summary.hidden) return
+ const money=n=>n.toLocaleString('tr-TR')+' ₺'
+ const rent=days*Number(car.dataset.price), deposit=Number(car.dataset.deposit)
+ document.getElementById('duration').textContent=days+' gün kiralama'
+ document.getElementById('rent').textContent=money(rent)
+ document.getElementById('deposit').textContent=money(deposit)
+ document.getElementById('total').textContent=money(rent+deposit)
 }
 document.querySelectorAll('article button').forEach(button=>button.onclick=()=>{
  const preference = button.closest('article').querySelector('input:checked')
@@ -80,10 +116,13 @@ document.querySelectorAll('article button').forEach(button=>button.onclick=()=>{
  if (preference) fields.vites.value=preference.value
  quote()
  form.scrollIntoView({block:'center'})
- const next = fields.vites.value ? fields.baslangic : fields.vites
+ const next = fields.vites.value ? fields.baslangic : fields.vites[0]
  next.focus({preventScroll:true})
 })
 form.oninput=quote
+form.addEventListener("change",quote)
+window.addEventListener("pageshow",quote)
+form.classList.add("enhanced")
 quote()
 const cards = Array.from(document.querySelectorAll('.cards article'))
 const [search, bodyType, fuel, seats] = document.querySelectorAll('.filters input,.filters select')
@@ -96,7 +135,7 @@ function syncPreference(){
  const choice = document.querySelector('input[name="shift-'+fields.arac.value+'"][value="'+fields.vites.value+'"]')
  if (choice) choice.checked=true
 }
-fields.vites.onchange=syncPreference
+fields.vites.forEach(input=>input.onchange=syncPreference)
 fields.arac.onchange=syncPreference
 syncPreference()
 document.querySelector('.cards').onchange=event=>{

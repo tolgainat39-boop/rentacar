@@ -29,3 +29,26 @@
     [...row.cells].forEach((cell,i) => cell.dataset.label = labels[i] || '');
   }
 })();
+
+(() => {
+  const root = document.documentElement;
+  const button = document.getElementById('night-switch');
+  const preference = matchMedia('(prefers-color-scheme: dark)');
+  function updateTheme() {
+    const night = root.dataset.theme === 'dark' ||
+      (root.dataset.theme !== 'light' && preference.matches);
+    root.classList.toggle('night', night);
+    if (button) {
+      button.hidden = false;
+      button.setAttribute('aria-pressed', String(night));
+      button.textContent = night ? '☀ Gündüz modu' : '☾ Gece modu';
+    }
+  }
+  button?.addEventListener('click', () => {
+    root.dataset.theme = root.classList.contains('night') ? 'light' : 'dark';
+    updateTheme();
+    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+  });
+  preference.addEventListener('change', updateTheme);
+  updateTheme();
+})();

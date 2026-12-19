@@ -1,6 +1,7 @@
 {% extends "admin/base_site.html" %}
 {% block branding %}
 {% load static %}<a href="/login/admin/"><img src="{% static 'eyp/logo.svg' %}" width="96" alt="EYP Motors"></a>
+<button type="button" id="night-switch" aria-label="Gece modu" aria-pressed="false" hidden>Gece modu</button>
 {% if perms.filo.view_rezervasyon and perms.filo.finance %}
 <a id="alerts" aria-live="polite" style="background:#ffd467;color:#202020;padding:6px;border-radius:5px" hidden href="/login/admin/filo/rezervasyon/?durum__exact=dekont"></a>
 <script>
@@ -35,6 +36,6 @@ setInterval(updateAlerts,15000)
 {% endif %}
 {% endblock %}
 {% block responsive %}{{ block.super }}{% load static %}
-<link rel="stylesheet" href="{% static 'eyp/panel.css' %}">
-<script defer src="{% static 'eyp/panel.js' %}"></script>
+<link rel="stylesheet" href="{% static 'eyp/panel.css' %}?v=2">
+<script defer src="{% static 'eyp/panel.js' %}?v=2"></script>
 {% endblock %}

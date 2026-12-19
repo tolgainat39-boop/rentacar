@@ -93,3 +93,32 @@ body.login input[type=submit]{width:100%;background:#bd1233}
  #content #result_list tbody tr{margin-bottom:8px}
  #content #changelist-form .actions{flex-wrap:wrap}
 }
+
+#night-switch{border:1px solid var(--border-color);color:var(--body-fg);background:var(--darkened-bg);border-radius:20px;padding:10px 14px;cursor:pointer;font:600 13px system-ui}
+html.night{
+ color-scheme:dark;--body-bg:#101622;--body-fg:#e5ebf5;--body-loud-color:#fafcff;--body-quiet-color:#b8c5d9;
+ --surface:#1a2333;--darkened-bg:#222f43;--selected-bg:#2a394e;--selected-row:#393043;
+ --header-bg:var(--surface);--header-color:#eef2ff;--header-link-color:#e6edff;
+ --border-color:#405069;--hairline-color:#303d51;--breadcrumbs-bg:var(--surface);
+ --breadcrumbs-fg:#bac5db;--breadcrumbs-link-fg:#e2e9fa;--link-fg:#b7d3ff;--link-hover-color:#ff9cac;
+ --link-selected-fg:#ffbac6;--button-bg:#3b506d;--object-tools-bg:#384c68;
+}
+.night #branding img{padding:6px 10px}
+.night #header,.night .ops .line{border-color:var(--hairline-color)}
+.night #content:has(.ops){background:var(--body-bg)}
+.night :is(.eyp-nav a,.eyp-nav summary,.eyp-nav button,.eyp-nav details div,.ops section,.ops .metrics a,.ops .search,.ops .money),
+.night #content :is(.module,.paybox,.submit-row,#changelist-filter,.results,table),
+.night body.login #container{background:var(--surface);color:var(--body-fg);border-color:var(--hairline-color)}
+.night .ops{background:transparent}
+.night .eyp-nav :is(a[aria-current],a:hover,summary:hover){background:#442735;color:#ffafbe!important}
+.night .ops :is(.line a:not(.cta),a.line,.line strong){color:var(--body-fg)}
+.night .ops :is(small,.line.warn){color:#ff97ab}
+.night .ops p,.night #content .aligned label,.night #result_list tbody :is(td,th):before{color:var(--body-quiet-color)}
+.night .ops :is(.line:hover,.line b,summary),.night #content :is(.module h2,.module caption,thead th,tbody tr:hover),
+.night #content input:not([type=submit],[type=checkbox],[type=radio],[type=button]),.night #content select,.night #content textarea{
+ background:var(--darkened-bg);color:var(--body-fg);border-color:var(--border-color)}
+.night #content .module caption a{color:var(--link-fg)}
+.night .ops .line :is(a.cta,button){background:#16463f;color:#bcf7e3}
+.night #result_list tr{border-color:var(--body-bg)}
+.night #content .paybox h2{background:transparent}
+.night #content input::placeholder{color:#b4c3d9}

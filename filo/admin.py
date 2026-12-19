@@ -141,9 +141,70 @@ class RezervasyonAdmin(admin.ModelAdmin):
             self.message_user(request, f"Yeni toplam {item.tutar} ₺. Açık ödeme sayfası yenilendiğinde güncellenir.")
         return HttpResponseRedirect(request.path)
 
+    def undo_option(self, request, item):
+        if not self.has_view_permission(request, item):
+            return None
+        state = item.durum
+        if state == "iptal":
+            target = item.iptal_oncesi or ("dekont" if item.yuklendi else "bekliyor")
+            if target not in ("bekliyor", "odeme", "dekont"):
+                return None
+        else:
+            target = {"odeme": "bekliyor", "dekont": "odeme", "onay": "dekont",
+                      "kirada": "onay", "iade": "kirada"}.get(state)
+        if not target:
+            return None
+        if state in ("kirada", "iade"):
+            allowed = self.has_dispatch_permission(request)
+        elif state in ("dekont", "onay") or target == "dekont":
+            allowed = self.has_finance_permission(request)
+        else:
+            allowed = self.has_change_permission(request, item)
+        if not allowed:
+            return None
+        return {"target": target, "label": dict(Rezervasyon._meta.get_field("durum").choices)[target],
+                "key": f"{item.pk}:{state}:{item.adim_surum}"}
+
+    @transaction.atomic
+    def undo_step(self, request, pk):
+        item = Rezervasyon.objects.select_for_update().get(pk=pk)
+        option = self.undo_option(request, item)
+        if not option or request.POST.get("undo") != option["key"]:
+            return HttpResponseForbidden("İşlem yetkinizi kontrol edin ve sayfayı yenileyin.")
+        previous = item.get_durum_display()
+        if item.durum == "iade":
+            if not item.teslim_plaka or Rezervasyon.objects.filter(
+                    durum="kirada", teslim_plaka=item.teslim_plaka).exists():
+                self.message_user(request, "Plaka eksik veya başka bir kiralamada kullanılıyor.", messages.ERROR)
+                return HttpResponseRedirect(request.path)
+        elif item.durum == "kirada":
+            tracking.Teslimat.objects.filter(reservation=item).delete()
+            item.teslim_plaka = ""
+        elif item.durum == "dekont":
+            if item.dekont is not None:
+                item.arsiv.create(dekont=item.dekont, yuklendi=item.yuklendi, tutar=item.tutar)
+            item.dekont = item.yuklendi = None
+        elif item.durum == "odeme" or (item.durum == "iptal" and not item.iptal_oncesi):
+            item.link_surum += 1
+        item.iptal_oncesi = ""
+        item.durum = option["target"]
+        item.yolda = False
+        item.adim_surum += 1
+        item.save(update_fields=["durum", "adim_surum", "link_surum", "iptal_oncesi",
+                                 "teslim_plaka", "yolda", "dekont", "yuklendi"])
+        self.log_change(request, item, f"Geri alındı · {previous} → {option['label']}")
+        self.message_user(request, f"Rezervasyon geri alındı · {option['label']}")
+        return HttpResponseRedirect(request.path)
+
     def change_view(self, request, object_id, form_url="", extra_context=None):
         item = self.get_object(request, object_id)
         context = {"show_save": False, "show_save_and_continue": False}
+        if item:
+            if request.method == "POST" and "undo" in request.POST:
+                return self.undo_step(request, item.pk)
+            context["undo"] = self.undo_option(request, item)
+            if self.has_finance_permission(request):
+                context["archive"] = item.arsiv.defer("dekont").order_by("-pk")
         if item and self.has_finance_permission(request) and item.durum in ("bekliyor", "odeme"):
             context["discount_base"] = item.toplam + item.ozel_indirim
             if request.method == "POST" and request.POST.get("step") == "discount":
@@ -177,7 +238,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
                 return HttpResponseRedirect(request.path)
             context["trip"] = tracking.status(item)
             context["copy"] = tracking.RotaMetni.objects.get(pk=1)
-            token = signing.dumps(item.pk, salt="mrt-payment")
+            token = signing.dumps([item.pk, item.link_surum], salt="mrt-payment")
             context["tracking_link"] = request.build_absolute_uri(reverse("payment", args=[token]))
         if "teslim" in buttons:
             context["delivery_error"] = self.delivery_error(item)
@@ -208,7 +269,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
                 getattr(self, key)(request, self.get_queryset(request).filter(pk=item.pk))
             return HttpResponseRedirect(request.path)
         if item and item.durum == "odeme" and context.get("ready") and not context["blocked"]:
-            token = signing.dumps(item.pk, salt="mrt-payment")
+            token = signing.dumps([item.pk, item.link_surum], salt="mrt-payment")
             url = request.build_absolute_uri(reverse("payment", args=[token]))
             text = Mesaj.objects.get(pk=1).render(item, url)
             context["wa_message"] = text
@@ -270,11 +331,15 @@ class RezervasyonAdmin(admin.ModelAdmin):
             if after == "iade":
                 tracking.Teslimat.objects.filter(reservation=item).delete()
             previous = item.get_durum_display()
+            if after == "iptal":
+                item.iptal_oncesi = item.durum
+                item.link_surum += 1
+            item.adim_surum += 1
             item.durum = after
             item.yolda = after == "kirada" and request.POST.get("dispatch_confirmed") == str(item.pk)
             if item.yolda:
                 note += " · Fiilî çıkış doğrulandı"
-            item.save(update_fields=["durum", "teslim_plaka", "yolda"])
+            item.save(update_fields=["durum", "teslim_plaka", "yolda", "iptal_oncesi", "link_surum", "adim_surum"])
             self.log_change(request, item, f"{previous} → {item.get_durum_display()}{note}")
             count += 1
         if count:

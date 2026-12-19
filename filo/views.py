@@ -162,10 +162,11 @@ class Dekont(forms.Form):
 @never_cache
 def payment(request, token):
     try:
-        pk = signing.loads(token, salt="mrt-payment", max_age=48*3600)
+        payload = signing.loads(token, salt="mrt-payment", max_age=48*3600)
+        pk, version = (payload, 0) if isinstance(payload, int) else payload
     except signing.BadSignature:
         raise Http404
-    item = get_object_or_404(Rezervasyon.objects.exclude(durum="iptal"), pk=pk)
+    item = get_object_or_404(Rezervasyon.objects.exclude(durum="iptal"), pk=pk, link_surum=version)
     if request.GET.get("tracking") == "1":
         state = tracking.status(item)
         return JsonResponse({"state": item.customer_state, "revision": state.get("revision")})
@@ -178,11 +179,11 @@ def payment(request, token):
     account = Hesap.objects.filter(aktif=True).first()
     form = None
     # Previously issued 48-hour links can still belong to pending requests.
-    payable = ("bekliyor", "odeme")
+    payable = ("bekliyor", "odeme") if version == 0 else ("odeme",)
     if item.durum in payable and account and not item.payment_blocked():
         form = Dekont(request.POST, request.FILES) if request.method == "POST" else Dekont()
         if form.is_valid():
-            Rezervasyon.objects.filter(pk=pk, durum__in=payable).update(
+            Rezervasyon.objects.filter(pk=pk, durum=item.durum, link_surum=version, adim_surum=item.adim_surum).update(
                 durum="dekont", dekont=form.cleaned_data["belge"], yuklendi=timezone.now())
             return redirect("payment", token=token)
     return render(request, "detail.html", {"payment": True, "item": item, "simulation": {"state": item.customer_state}, "route_text": tracking.RotaMetni.objects.get(pk=1) if item.durum == "kirada" and hasattr(item, "teslimat") else None,
@@ -202,6 +203,13 @@ def receipts(request, pk=None):
     if not request.user.has_perms(["filo.view_rezervasyon", "filo.finance"]):
         raise Http404
     if pk:
+        if "arsiv" in request.GET:
+            from .models import DekontArsivi
+            key = request.GET["arsiv"]
+            if not key.isascii() or not key.isdigit() or len(key) > 18:
+                raise Http404
+            archived = get_object_or_404(DekontArsivi, reservation_id=pk, pk=key)
+            return HttpResponse(archived.dekont, content_type="image/jpeg")
         item = get_object_or_404(Rezervasyon, pk=pk, dekont__isnull=False)
         return HttpResponse(item.dekont, content_type="image/jpeg")
     return JsonResponse({"count": Rezervasyon.objects.filter(durum="dekont").count()})

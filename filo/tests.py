@@ -313,6 +313,63 @@ class OperationsTests(TestCase):
             durum="dekont", dekont=b"test", yuklendi=timezone.now())
         self.path = f"/login/admin/filo/rezervasyon/{self.r.pk}/change/"
 
+    def undo(self, expected):
+        page = self.client.get(self.path)
+        self.assertContains(page, 'form="undo-step"')
+        payload = {"undo": page.context["undo"]["key"]}
+        self.assertRedirects(self.client.post(self.path, payload), self.path)
+        self.r.refresh_from_db()
+        self.assertEqual(self.r.durum, expected)
+        self.assertEqual(self.client.post(self.path, payload).status_code, 403)
+
+    def test_undo_lifecycle(self):
+        from .models import Hesap
+        Hesap.objects.create(alici="Test", iban="TEST", aktif=True)
+        self.client.force_login(self.staff["Finans"])
+        self.client.post(self.path, {"step": "onayla"})
+        self.client.force_login(self.staff["Filo"])
+        self.client.post(self.path, {"step": "teslim", "plaka": "34ABC123"})
+        self.client.post(self.path, {"step": "iade"})
+        self.undo("kirada")
+        self.undo("onay")
+        self.assertEqual(self.r.teslim_plaka, "")
+        self.assertEqual(self.client.post(self.path, {"undo": f"{self.r.pk}:onay:5"}).status_code, 403)
+        self.client.force_login(self.staff["Finans"])
+        self.undo("dekont")
+        self.assertEqual(self.r.dekont, b"test")
+        self.undo("odeme")
+        self.assertIsNone(self.r.dekont)
+        archive = f"/dekont/{self.r.pk}/?arsiv={self.r.arsiv.get().pk}"
+        self.assertEqual(self.client.get(archive).content, b"test")
+        self.client.force_login(self.staff["Çağrı merkezi"])
+        self.assertEqual(self.client.get(archive).status_code, 404)
+        url = self.client.get(self.path).context["link"]
+        self.undo("bekliyor")
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.post(self.path, {"step": "on_onay"})
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(self.client.get(self.path).context["link"]).status_code, 200)
+        self.client.post(self.path, {"step": "iptal"})
+        self.undo("odeme")
+
+    def test_undo_cancel_receipt(self):
+        self.client.force_login(self.staff["Finans"])
+        self.client.post(self.path, {"step": "reddet"})
+        self.undo("dekont")
+        self.assertEqual(self.r.dekont, b"test")
+
+    def test_undo_return_busy_plate(self):
+        self.client.force_login(self.staff["Filo"])
+        self.r.durum = "iade"
+        self.r.teslim_plaka = "34ABC123"
+        self.r.save()
+        Rezervasyon.objects.create(arac=self.r.arac, baslangic=self.r.baslangic,
+            bitis=self.r.bitis, toplam=1000, durum="kirada", teslim_plaka="34ABC123")
+        key = self.client.get(self.path).context["undo"]["key"]
+        self.assertContains(self.client.post(self.path, {"undo": key}, follow=True), "başka bir kiralamada")
+        self.r.refresh_from_db()
+        self.assertEqual(self.r.durum, "iade")
+
     def test_roles_and_lifecycle(self):
         from django.contrib.admin.models import LogEntry
         self.client.force_login(self.staff["Çağrı merkezi"])

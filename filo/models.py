@@ -56,6 +56,10 @@ class Arac(models.Model):
 
 
 class Rezervasyon(models.Model):
+    iptal_oncesi = models.CharField(max_length=12, blank=True, editable=False)
+    link_surum = models.PositiveIntegerField(default=0, editable=False)
+    adim_surum = models.PositiveIntegerField(default=0, editable=False)
+
     surucu_verisi = models.BinaryField(null=True, editable=False)
     vites = models.CharField("Vites tercihi", max_length=8, blank=True, choices=[("Manuel", "Manuel"), ("Otomatik", "Otomatik")])
     yolda = models.BooleanField(default=False, editable=False)
@@ -116,6 +120,14 @@ class Rezervasyon(models.Model):
 
     def payment_blocked(self):
         return not self.arac.aktif or self.baslangic < timezone.localdate()
+
+
+class DekontArsivi(models.Model):
+    reservation = models.ForeignKey(Rezervasyon, on_delete=models.CASCADE, related_name="arsiv")
+    dekont = models.BinaryField()
+    yuklendi = models.DateTimeField(null=True)
+    tutar = models.PositiveBigIntegerField()
+    tarih = models.DateTimeField(auto_now_add=True)
 
 
 class Hesap(models.Model):

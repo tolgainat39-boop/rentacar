@@ -91,5 +91,32 @@ document.getElementById("copy-payment").onclick = async function () {
 </script>
 {% endif %}
 <div class="eyp-steps">{% if not delivery_error %}{% for key,label in steps.items %}<button class="button {{ key }}" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}{% endif %}
-</div></section>
+</div>
+{% if undo %}
+<details class="undo-step">
+<summary>Önceki adıma dön</summary>
+<p>{{ original.get_durum_display }} → <b>{{ undo.label }}</b></p>
+<p>{% if original.durum == "odeme" %}Mevcut ödeme bağlantısı geçersiz olacak.
+{% elif original.durum == "dekont" %}Dekont arşive alınacak. Müşteri yeniden dekont yükleyebilir.
+{% elif original.durum == "onay" %}Dekont yeniden incelemeye alınacak.
+{% elif original.durum == "kirada" %}Plaka serbest kalacak ve varsa teslimat simülasyonu silinecek.
+{% elif original.durum == "iade" %}Araç aynı plakayla tekrar kirada görünecek. Eski rota yeniden başlamayacak.
+{% elif original.durum == "iptal" %}Rezervasyon yeniden açılacak.
+{% endif %}Bu işlem banka hareketlerini değiştirmez.</p>
+<button type="submit" form="undo-step" class="button" name="undo" value="{{ undo.key }}" onclick="return confirm('Rezervasyon önceki adıma alınsın mı?')">Geri almayı onayla</button>
+</details>
+{% endif %}
+{% if archive %}
+<details><summary>Önceki dekontlar ({{ archive|length }})</summary>
+{% for doc in archive %}<p><a href="/dekont/{{ original.pk }}/?arsiv={{ doc.pk }}" target="_blank" rel="noopener">Dekont #{{ doc.pk }} · {{ doc.yuklendi|default:doc.tarih }} · {{ doc.tutar }} ₺</a></p>{% endfor %}
+</details>
+{% endif %}
+</section>
+{% endblock %}
+
+{% block content %}
+{% if undo %}
+<form id="undo-step" method="post" hidden>{% csrf_token %}</form>
+{% endif %}
+{{ block.super }}
 {% endblock %}

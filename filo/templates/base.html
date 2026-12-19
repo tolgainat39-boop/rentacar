@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{% endblock %}EYP Motors Rent a Car | Türkiye genelinde araç kiralama</title>
 {% include "social.html" %}
-<link rel="stylesheet" href="{% static 'eyp/site.css' %}?v=footer1">
+<link rel="stylesheet" href="{% static 'eyp/site.css' %}?v=mobile3">
 </head><body>
 <header><nav class="wrap">
 <a href="/"><img width="115" src="{% static 'eyp/logo.svg' %}" alt="EYP Motors Rent a Car"></a>
@@ -40,18 +40,26 @@ document.addEventListener('focusin', event => {
 <a href="/"><img src="{% static 'eyp/logo.svg' %}" width="112" alt="EYP Motors ana sayfa"></a>
 <p>EYP Motors Rent A Car Otomotiv Limited Şirketi</p>
 </div>
-<div><h2>Kurumsal</h2>
+<div><details open><summary>Kurumsal</summary>
 <a href="/hakkimizda/">Hakkımızda</a>
 <a href="/hakkimizda/#vizyon">Vizyonumuz</a>
-<a href="/hakkimizda/#misyon">Misyonumuz</a></div>
-<div><h2>Araç kiralama</h2>
+<a href="/hakkimizda/#misyon">Misyonumuz</a></details></div>
+<div><details open><summary>Araç kiralama</summary>
 <a href="/#filo">Araçlarımız</a>
 <a href="/#booking">Rezervasyon yap</a>
-<a href="/sss/">Sıkça sorulan sorular</a></div>
-<div class="footer-address"><h2>Merkez ofis</h2>
-<address>Mahmutbey Mah. Gazi Mustafa Kemal Cad.<br>No: 8-10, İç Kapı No: 21<br>Bağcılar / İstanbul</address></div>
+<a href="/sss/">Sıkça sorulan sorular</a></details></div>
+<div class="footer-address"><details open><summary>Merkez ofis</summary>
+<address>Mahmutbey Mah. Gazi Mustafa Kemal Cad.<br>No: 8-10, İç Kapı No: 21<br>Bağcılar / İstanbul</address></details></div>
 </div>
 <div class="registry"><span>© {% now "Y" %} EYP Motors</span><span>Ticaret Sicil No <b>1028957</b></span><span>MERSİS No <b>0383096813000001</b></span><span>Vergi No <b>3830968130</b></span></div>
 </div>
 </footer>
+<script>
+const compactFooter = matchMedia('(max-width:580px)')
+function sizeFooter() {
+ document.querySelectorAll('.footer-grid details').forEach(group => group.open = !compactFooter.matches)
+}
+sizeFooter()
+compactFooter.addEventListener('change',sizeFooter)
+</script>
 </body></html>

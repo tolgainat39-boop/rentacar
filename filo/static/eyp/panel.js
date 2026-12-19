@@ -7,6 +7,11 @@
       .find(a => location.pathname.startsWith(a.pathname));
     current?.setAttribute('aria-current', 'page');
   }
+  const search = document.querySelector("#searchbar");
+  if (search) {
+    search.placeholder = document.body.classList.contains("model-arac") ? "Model veya plaka" : "Kayıtlarda ara";
+    search.setAttribute("aria-label", search.placeholder);
+  }
   const filters = document.querySelector('#changelist-filter');
   if (filters) {
     const toggle = document.createElement('button');
@@ -16,15 +21,17 @@
     function show(open) {
       filters.hidden = !open;
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? 'Filtreleri kapat' : 'Filtreleri göster';
+      toggle.textContent = open ? "Kapat" : "Filtreler";
     }
     show(!!filters.querySelector('#changelist-filter-clear'));
     toggle.onclick = () => show(filters.hidden);
-    document.querySelector('#changelist').before(toggle);
+    const toolbar = document.querySelector('#toolbar');
+    if (toolbar) toolbar.append(toggle);
+    else document.querySelector('#changelist').before(toggle);
   }
   const table = document.querySelector('#result_list');
   if (!table) return;
-  const labels = [...table.querySelectorAll('thead th')].map(th => th.innerText.trim());
+  const labels = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
   for (const row of table.tBodies[0].rows) {
     [...row.cells].forEach((cell,i) => cell.dataset.label = labels[i] || '');
   }

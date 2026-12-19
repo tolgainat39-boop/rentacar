@@ -122,3 +122,49 @@ html.night{
 .night #result_list tr{border-color:var(--body-bg)}
 .night #content .paybox h2{background:transparent}
 .night #content input::placeholder{color:#b4c3d9}
+
+.fleet-tools,#content #toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fleet-tools{padding:12px 0}
+#content #toolbar form{flex:1;min-width:0}
+@media(max-width:700px){
+ #header{gap:14px;padding:14px 4% 10px}
+ #branding{width:100%;justify-content:space-between}
+ .eyp-nav{background:var(--darkened-bg);padding:4px;border-radius:15px}
+ .eyp-nav>a,.eyp-nav details{flex:auto;text-align:center}
+ .eyp-nav a,.eyp-nav summary{background:transparent;padding:13px 5px}
+ .eyp-nav a[aria-current]{background:white;box-shadow:0 2px 7px #23304c12}
+ .eyp-nav details div{text-align:left}
+ body.change-list .breadcrumbs{display:none}
+ body.change-list #content:not(:has(.ops)){margin-top:20px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+ body.change-list #content>*{grid-column:1/-1;min-width:0}
+ body.change-list #content>h1{grid-column:1;margin:0}
+ body.change-list #content>.object-tools{grid-column:2;margin:0}
+ #content .object-tools a.addlink{background:#c2173b;color:white;text-transform:capitalize}
+ #content #toolbar{gap:6px;padding:0 0 14px}
+ #content #toolbar form>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ #content #toolbar label{display:none}
+ #content #toolbar input[type=text]{width:0;flex:1;min-width:60px;font-size:16px}
+ #content #toolbar input[type=submit],#content .filter-toggle,.fleet-tools button.button{padding:0 12px;height:44px;border:0;background:var(--surface,white);color:var(--body-fg);font-weight:600;font-size:13px;border-radius:13px}
+ #content #toolbar input[type=submit]{background:#354761;color:white;margin:0}
+ #content #toolbar input{height:44px;margin:0}
+ .fleet-tools{padding:0 0 12px;gap:6px}
+ .fleet-tools span{display:none}
+ .fleet-tools button.button{flex:auto}
+ #content #changelist .results{border:0;background:none;box-shadow:none}
+ #content #result_list{background:none}
+ #content #result_list thead th.action-checkbox-column{background:transparent;padding:6px 16px 12px;border:0;color:var(--body-quiet-color)}
+ #content #result_list tr{border:0}
+ #content #result_list thead tr:not(:has(.action-checkbox-column)){display:none}
+ #content #result_list tbody tr{position:relative;background:var(--surface,white);border-radius:20px;padding:16px;margin-bottom:14px;border:1px solid var(--hairline-color);box-shadow:0 4px 14px #26314a06;display:flex;flex-direction:column}
+ #content #result_list tbody tr.selected{border-color:#d32445}
+ #content #result_list tbody :is(td,th){padding:8px 0}
+ #content #result_list tbody th{order:-1;padding:4px 44px 14px 0;text-align:left;justify-content:flex-start;border-bottom:1px solid var(--hairline-color);font-size:16px;line-height:1.55;margin-bottom:6px}
+ #content #result_list tbody th:before,#content #result_list tbody .action-checkbox:before,#content #result_list tbody .field-operation:before{display:none}
+ #content #result_list tbody .action-checkbox{position:absolute;right:12px;top:10px;width:auto;padding:10px}
+ #result_list input[type=checkbox]{width:20px;height:20px;accent-color:#bc1431}
+ #content #result_list tbody .field-operation{order:3;padding:12px 0 0}
+ #result_list .eyp-action{width:100%;margin:0;text-align:center;border-radius:14px;padding:14px 6px}
+ #content #result_list tbody .field-durum{font-weight:600}
+ #content #result_list tbody :is(td,th):before{font-size:13px}
+ #content .ops :is(button,.cta),#content .paybox .button{min-height:44px;border-radius:13px;padding:12px 15px}
+}

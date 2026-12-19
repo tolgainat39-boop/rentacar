@@ -209,7 +209,7 @@ main.confirmation{width:min(540px,92%);margin:clamp(32px,8vh,96px) auto;text-ali
 
 .site-footer{margin-top:clamp(40px,6vw,88px);padding:48px 0 24px;background:#fff;border-top:1px solid #e5e8ee;color:#545e72;font-size:14px}
 .footer-grid{display:grid;grid-template-columns:1.15fr .85fr 1fr 1.25fr;gap:32px;padding-bottom:34px}
-.footer-grid h2{color:#20283a;font-size:16px;letter-spacing:-.02em;margin-bottom:14px}
+.footer-grid summary{color:#20283a;font-size:16px;letter-spacing:-.02em;margin-bottom:14px}
 .footer-grid a{display:block;width:fit-content;padding:6px 0;text-decoration:none}
 .footer-grid a:hover,.footer-grid a:focus-visible{color:var(--red);text-decoration:underline}
 .footer-brand p{max-width:210px;margin:8px 0 0}
@@ -224,8 +224,36 @@ main.confirmation{width:min(540px,92%);margin:clamp(32px,8vh,96px) auto;text-ali
  .footer-grid{gap:24px 12px;padding-bottom:22px}
  .footer-brand,.footer-address{grid-column:1/-1}
  .footer-brand p{max-width:none}
- .footer-grid h2{margin-bottom:8px}
+ .footer-grid summary{margin-bottom:8px}
  .footer-grid a{padding:9px 0}
- .site-footer .registry{display:grid;gap:7px}
+ .site-footer .registry{display:grid;grid-template-columns:1fr;gap:7px}
  .site-footer .registry span:first-child{order:1;margin-top:10px}
+}
+.footer-grid summary{list-style:none;cursor:pointer;font-weight:700}
+.footer-grid summary::-webkit-details-marker{display:none}
+.footer-grid summary:after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 0 4px 12px}
+.footer-grid details[open] summary:after{transform:rotate(225deg);margin-bottom:0}
+@media(max-width:580px){
+ .site-footer{padding:26px 0 22px}
+ .footer-grid{display:block;padding:0}
+ .footer-brand{display:flex;gap:18px;align-items:center;padding-bottom:22px}
+ .footer-brand img{width:88px}
+ .footer-brand p{border-left:1px solid #dfe2ea;padding-left:16px;margin:0;font-size:13px}
+ .footer-grid details{border-top:1px solid #edeff3}
+ .footer-grid summary{display:flex;justify-content:space-between;align-items:center;padding:18px 8px 18px 2px;margin:0;font-size:16px}
+ .footer-grid details[open]{padding-bottom:12px}
+ .footer-grid details a{width:100%;padding:12px 15px;background:#f6f7fa;border-radius:12px;margin:4px 0;display:flex;justify-content:space-between}
+ .footer-grid details a:after,#links a:after{content:"";width:7px;height:7px;border:solid #858fa4;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);align-self:center}
+ .site-footer .registry{font-size:12px;gap:9px;color:#657087}
+ .registry span{display:flex;justify-content:space-between}
+ .registry span:first-child{justify-content:center}
+ #links a,#links a:first-child{display:flex;justify-content:space-between;padding:16px 8px}
+ #booking .row{gap:14px 10px}
+ #booking label{font-size:13px;font-weight:600;margin-bottom:6px}
+ #booking :is(input,select),.filters :is(input,select){min-width:0;height:50px;min-height:50px;padding:0 12px;border:1px solid #dfe3eb;background-color:#f8f9fc;border-radius:14px;color:#20293d;font-size:16px}
+ #booking select,.filters select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%2352617b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:32px;text-overflow:ellipsis}
+ #booking input[type=date]{display:block;width:100%;padding:0 7px;font-size:14px}
+ #booking .row button,.price button{border-radius:15px;box-shadow:0 5px 12px #c8123026}
+ .filters{gap:8px}
+ #reset{background:#fceef1;color:#a7102d}
 }

@@ -7,9 +7,12 @@
       try {
         const response = await fetch('?tracking=1', {cache:'no-store'})
         if (response.status === 404) return location.reload()
-        if (response.ok && (await response.json()).state !== data.state) location.reload()
+        if (response.ok) {
+          const latest = await response.json()
+          if (latest.state !== data.state || (data.route && latest.revision !== data.revision)) location.reload()
+        }
       } catch { /* Retry on the next tick. */ }
-    }, 30000)
+    }, data.route ? 5000 : 30000)
   }
   const info = document.getElementById('route-info')
   if (!info) return
@@ -126,21 +129,23 @@
       className:'vehicle-plate', opacity:1
     })
   }
-  const started = Date.now()/1000-data.elapsed
+  const started = Date.now()/1000
+  const copy = document.getElementById('route-copy').dataset
   function animate() {
-    const elapsed = Math.max(0,Date.now()/1000-started)
-    if (elapsed >= route.seconds) {
+    const elapsed = data.paused ? 0 : Math.max(0,Date.now()/1000-started)
+    if (elapsed >= data.remaining) {
       layers.removeLayer(vehicle)
-      info.textContent = summary+' · Simülasyon sona erdi. Gerçek teslimat durumu için ekibimizle iletişime geçin.'
+      info.textContent = summary+' · Simülasyon sona erdi. '+copy.end
       return
     }
-    const target = lengths.at(-1)*elapsed/route.seconds
+    const target = lengths.at(-1)*(data.fraction+(1-data.fraction)*elapsed/data.remaining)
     const i = lengths.findIndex(n=>n>target)
     if (i<1) return
     const f = (target-lengths[i-1])/(lengths[i]-lengths[i-1])
     const a = line[i-1], b = line[i]
     vehicle.setLatLng([a.lat+(b.lat-a.lat)*f,a.lng+(b.lng-a.lng)*f])
-    info.textContent = summary+' · Simülasyonda kalan '+Math.ceil((route.seconds-elapsed)/60)+' dk'
+    info.textContent = summary+' · '+copy.left+' '+Math.ceil((data.remaining-elapsed)/60)+' dk'+(data.paused?' · Duraklatıldı':'')
+    if (data.paused) return
     setTimeout(animate,250)
   }
   animate()

@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from .models import Rezervasyon, Teslimat
+from .models import Rezervasyon, Teslimat, RotaMetni
 
 
 ORIGINS = json.loads((Path(__file__).parent / "data" / "origins.json").read_text(encoding="utf-8"))
@@ -66,9 +66,43 @@ def create_trip(item, data):
     Teslimat.objects.create(reservation=item, route=route)
 
 
+def progress(trip, now):
+    # At each adjustment anchor the marker to its current fraction of the route.
+    clock = trip.route.get("clock", {})
+    anchor = clock.get("anchor", trip.started.timestamp())
+    duration = clock.get("duration", trip.route["seconds"])
+    paused = clock.get("paused", False)
+    elapsed = 0 if paused else max(0, now - anchor)
+    remaining = max(0, duration - elapsed)
+    fraction = 1 - (1 - clock.get("fraction", 0)) * remaining / duration
+    return fraction, remaining, paused
+
+
+def adjust(trip, action, minutes):
+    now = timezone.now().timestamp()
+    fraction, remaining, paused = progress(trip, now)
+    if not remaining:
+        raise ValueError("Simülasyon sona erdi.")
+    if action in ("pause", "resume"):
+        paused = action == "pause"
+    elif action in ("add", "subtract"):
+        if not minutes.isdecimal() or len(minutes) > 3 or not 1 <= int(minutes) <= 720:
+            raise ValueError("1 ile 720 arasında dakika girin.")
+        remaining += int(minutes) * (60 if action == "add" else -60)
+        if remaining <= 0 or remaining > 172800:
+            raise ValueError("Kalan süre sıfırdan büyük ve en fazla 48 saat olmalı.")
+    else:
+        raise ValueError("Geçersiz işlem.")
+    trip.route["clock"] = dict(anchor=now, fraction=fraction, duration=remaining, paused=paused)
+    trip.save(update_fields=["route"])
+
+
 def status(item):
     result = {"state": item.customer_state}
     if item.durum == "kirada" and hasattr(item, "teslimat"):
         trip = item.teslimat
-        result.update(route=trip.route, plate=item.teslim_plaka, elapsed=(timezone.now() - trip.started).total_seconds())
+        fraction, remaining, paused = progress(trip, timezone.now().timestamp())
+        result.update(route=trip.route, plate=item.teslim_plaka, fraction=fraction,
+                      remaining=remaining, paused=paused,
+                      revision=trip.route.get("clock", {}).get("anchor", 0))
     return result

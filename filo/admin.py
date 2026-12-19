@@ -135,7 +135,23 @@ class RezervasyonAdmin(admin.ModelAdmin):
                 buttons["yola_cikti"] = "Aracın yola çıktığını doğrula"
         context["steps"] = buttons
         if "iade" in buttons and hasattr(item, "teslimat"):
+            if request.method == "POST" and "clock" in request.POST:
+                action = request.POST["clock"]
+                with transaction.atomic():
+                    trip = tracking.Teslimat.objects.select_for_update().filter(reservation=item).first()
+                    if not trip:
+                        return HttpResponseForbidden()
+                    minutes = request.POST.get("minutes", "")
+                    try:
+                        tracking.adjust(trip, action, minutes)
+                    except ValueError as error:
+                        self.message_user(request, str(error), messages.ERROR)
+                    else:
+                        self.log_change(request, item, f"Simülasyon · {action} {minutes if action in ('add', 'subtract') else ''}")
+                        self.message_user(request, "Simülasyon güncellendi.")
+                return HttpResponseRedirect(request.path)
             context["trip"] = tracking.status(item)
+            context["copy"] = tracking.RotaMetni.objects.get(pk=1)
             token = signing.dumps(item.pk, salt="mrt-payment")
             context["tracking_link"] = request.build_absolute_uri(reverse("payment", args=[token]))
         if "teslim" in buttons:
@@ -292,3 +308,6 @@ class MesajAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+admin.site.register(tracking.RotaMetni, MesajAdmin)

@@ -161,7 +161,14 @@ def payment(request, token):
         raise Http404
     item = get_object_or_404(Rezervasyon.objects.exclude(durum="iptal"), pk=pk)
     if request.GET.get("tracking") == "1":
-        return JsonResponse({"state": item.customer_state})
+        state = tracking.status(item)
+        return JsonResponse({"state": item.customer_state, "revision": state.get("revision")})
+    if request.GET.get("rota") == "1":
+        simulation = tracking.status(item)
+        if not simulation.get("route"):
+            return redirect("payment", token=token)
+        return render(request, "journey.html", {"simulation": simulation, "payment": True,
+                      "item": item, "copy": tracking.RotaMetni.objects.get(pk=1)})
     account = Hesap.objects.filter(aktif=True).first()
     form = None
     # Previously issued 48-hour links can still belong to pending requests.
@@ -172,7 +179,7 @@ def payment(request, token):
             Rezervasyon.objects.filter(pk=pk, durum__in=payable).update(
                 durum="dekont", dekont=form.cleaned_data["belge"], yuklendi=timezone.now())
             return redirect("payment", token=token)
-    return render(request, "detail.html", {"payment": True, "item": item, "simulation": tracking.status(item),
+    return render(request, "detail.html", {"payment": True, "item": item, "simulation": {"state": item.customer_state, "available": item.durum == "kirada" and hasattr(item, "teslimat")},
                                            "account": account, "form": form})
 
 

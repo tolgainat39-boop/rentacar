@@ -294,6 +294,32 @@ class OperationsTests(TestCase):
         self.client.post(self.path, {"step": "ulasti"})
         self.assertNotContains(self.client.get(url), "yola çıkmıştır")
 
+    def test_simulation_controls(self):
+        from .models import Teslimat, RotaMetni
+        from .tracking import status
+        self.r.durum = "kirada"
+        self.r.save()
+        trip = Teslimat.objects.create(reservation=self.r, route={"seconds": 1200, "meters": 9000,
+            "line": [[41,29], [41.1,29.1]]})
+        Teslimat.objects.filter(pk=trip.pk).update(started=timezone.now()-timedelta(seconds=300))
+        self.client.force_login(self.staff["Çağrı merkezi"])
+        self.assertEqual(self.client.post(self.path, {"clock":"pause"}).status_code, 403)
+        self.client.force_login(self.staff["Filo"])
+        def update(action, minutes=0):
+            self.client.post(self.path, {"clock": action, "minutes": minutes})
+            return status(Rezervasyon.objects.get(pk=self.r.pk))
+        paused = update("pause")
+        self.assertTrue(paused["paused"])
+        self.assertAlmostEqual(paused["fraction"], .25, places=2)
+        self.assertContains(self.client.get(self.path), "Devam ettir")
+        longer = update("add", 5)
+        self.assertAlmostEqual(longer["remaining"], paused["remaining"]+300)
+        self.assertAlmostEqual(longer["fraction"], paused["fraction"])
+        self.assertEqual(update("subtract", 30)["remaining"], longer["remaining"])
+        self.assertAlmostEqual(update("subtract", 5)["remaining"], paused["remaining"])
+        self.assertFalse(update("resume")["paused"])
+        self.assertTrue(RotaMetni.objects.filter(pk=1).exists())
+
     def test_route_simulation(self):
         import json
         from unittest.mock import patch
@@ -324,13 +350,16 @@ class OperationsTests(TestCase):
         trip = Teslimat.objects.get()
         self.assertEqual(trip.route["line"][0], [41, 29])
         url = "/odeme/" + signing.dumps(self.r.pk, salt="mrt-payment") + "/"
+        self.assertNotContains(self.client.get(url), "delivery-map")
+        self.assertContains(self.client.get(url), "Aracın Konumunu Takip Et")
+        url += "?rota=1"
         self.assertContains(self.client.get(url), "Simülasyon · Canlı konum değildir")
         self.assertEqual(self.client.get(url).context["simulation"]["plate"], "34ABC123")
         self.assertNotContains(self.client.get(url), "yola çıkmıştır")
         self.assertNotContains(self.client.get(url), "Kirada")
         self.client.post(self.path, {"step": "iade"})
         self.assertFalse(Teslimat.objects.exists())
-        self.assertNotContains(self.client.get(url), "delivery-map")
+        self.assertEqual(self.client.get(url).status_code, 302)
 
     def test_two_rentals_same_model(self):
         other = Rezervasyon.objects.get(pk=self.r.pk)

@@ -1,6 +1,6 @@
 {% load static %}
 <link rel="stylesheet" href="{% static 'leaflet/leaflet.css' %}">
-<link rel="stylesheet" href="{% static 'eyp/route.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'eyp/route.css' %}?v=4">
 <div class="route-panel" {% if planner %}data-preview="{% url 'route_preview' original.pk %}"{% endif %} {% if payment %}data-watch="true"{% endif %}>
 {% if planner %}
 <label><input type="checkbox" name="simulate" id="simulate"> Teslimat simülasyonu ekle</label>
@@ -16,14 +16,15 @@
 {% else %}
 {{ simulation|json_script:"route-data" }}
 {% if simulation.route %}
-<h3>Teslimat simülasyonu</h3>
-<p>Canlı konum değildir. Araç simgesi tahmini sürüş süresine göre ilerler.</p>
+<h3>{{ copy.baslik }}</h3>
+<p>{{ copy.aciklama }}</p>
+<p id="route-copy" data-left="{{ copy.kalan }}" data-end="{{ copy.bitis }}"><b>Simülasyon · Canlı konum değildir</b></p>
 {% endif %}
 {% endif %}
 {% if planner or simulation.route %}
 <div class="map-shell">
 <div id="delivery-map" aria-label="Teslimat simülasyonu haritası"></div>
-<strong>Simülasyon · Canlı konum değildir</strong>
+<strong>{% if copy %}{{ copy.etiket }}<br>{% endif %}Simülasyon · Canlı konum değildir</strong>
 </div>
 <div class="route-legend"><span>A · Çıkış</span><span>B · Teslim noktası</span></div>
 <p id="route-info" role="status">Harita hazırlanıyor…</p>
@@ -31,4 +32,4 @@
 {% if planner %}</div>{% endif %}
 </div>
 {% if planner or simulation.route %}<script defer src="{% static 'leaflet/leaflet.js' %}"></script>{% endif %}
-<script defer src="{% static 'eyp/route.js' %}?v=3"></script>
+<script defer src="{% static 'eyp/route.js' %}?v=4"></script>

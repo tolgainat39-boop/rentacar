@@ -150,3 +150,18 @@ class Teslimat(models.Model):
     reservation = models.OneToOneField(Rezervasyon, on_delete=models.CASCADE)
     route = models.JSONField()
     started = models.DateTimeField(auto_now_add=True)
+
+
+class RotaMetni(models.Model):
+    baslik = models.CharField("Başlık", max_length=80, default="Teslimatta öngörülen rota")
+    aciklama = models.TextField("Açıklama", max_length=400, default="Araç simgesi tahmini sürüş süresine göre ilerler. Gerçek teslimat süresi trafik ve yol koşullarına göre değişebilir.")
+    etiket = models.CharField("Harita etiketi", max_length=32, default="Öngörülen rota")
+    kalan = models.CharField("Kalan süre başlığı", max_length=45, default="Simülasyonda kalan")
+    bitis = models.CharField("Bitiş açıklaması", max_length=180, default="Gerçek teslimat durumu için ekibimizle iletişime geçin.")
+
+    class Meta:
+        verbose_name = "Rota metinleri"
+        verbose_name_plural = "Rota metinleri"
+
+    def __str__(self):
+        return "Teslimat simülasyonu"

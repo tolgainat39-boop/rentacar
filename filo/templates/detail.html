@@ -9,7 +9,15 @@
 </div>
 {% endif %}
 <main class="wrap"><section class="summary">
-{% if payment and not form and item.durum != "iade" %}{% include "route.html" %}{% endif %}
+{% if payment and not form and item.durum != "iade" %}{% load static %}
+<div class="route-panel" data-watch="true">
+{{ simulation|json_script:"route-data" }}
+{% if simulation.available %}
+<a class="edit-choice" href="?rota=1">Aracın Konumunu Takip Et →</a>
+<small>Rota simülasyonu · Canlı konum değildir.</small>
+{% endif %}
+</div>
+<script defer src="{% static 'eyp/route.js' %}?v=4"></script>{% endif %}
 {% if payment %}<h2>Rezervasyon özeti</h2><div class="pay-car">{% endif %}
 {% include "photo.html" with car=item.arac %}
 {% if payment %}<div>{% endif %}<h2>{{ item.arac }}</h2>

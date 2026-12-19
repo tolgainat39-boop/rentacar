@@ -1,6 +1,21 @@
 {% extends "admin/change_form.html" %}
 {% block form_top %}
-{% if trip %}{% include "route.html" with simulation=trip %}<p><a href="{{ tracking_link }}" target="_blank" rel="noreferrer">Müşteri ekranını aç · 48 saatlik yeni bağlantı ↗</a></p>{% endif %}
+{% if trip %}{% include "route.html" with simulation=trip %}
+{% if trip.remaining %}
+<fieldset class="module aligned">
+<h2>Simülasyon süresi</h2>
+<div class="form-row">
+{% if trip.paused %}<button class="button" name="clock" value="resume">Devam ettir</button>
+{% else %}<button class="button" name="clock" value="pause">Duraklat</button>{% endif %}
+</div>
+<div class="form-row">
+<label for="minutes">Dakika</label>
+<input type="text" inputmode="numeric" id="minutes" name="minutes" maxlength="3" size="4" value="10">
+<button class="button" name="clock" value="add">Süre ekle</button>
+<button class="button" name="clock" value="subtract">Süre azalt</button>
+</div>
+</fieldset>
+{% endif %}<p><a href="{{ tracking_link }}" target="_blank" rel="noreferrer">Müşteri ekranını aç · 48 saatlik yeni bağlantı ↗</a></p>{% endif %}
 {% if driver %}<details><summary>Sürücü bilgilerini göster</summary>
 <fieldset class="module aligned"><h2>KABİS · Sürücü bilgileri</h2>
 <div class="form-row">Doğum tarihi <b>{{ driver.dogum }}</b></div>

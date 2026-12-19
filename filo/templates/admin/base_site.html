@@ -27,6 +27,7 @@ setInterval(updateAlerts,15000)
 {% if perms.filo.view_rezervasyon %}<a href="{% url 'admin:filo_rezervasyon_changelist' %}">Rezervasyonlar</a>{% endif %}
 {% if perms.filo.view_arac %}<a href="{% url 'admin:filo_arac_changelist' %}">Araçlar</a>{% endif %}
 <details><summary>Menü</summary><div>
+{% if perms.filo.change_rotametni %}<a href="{% url 'admin:filo_rotametni_change' 1 %}">Rota metinleri</a>{% endif %}
 {% if perms.filo.change_mesaj %}<a href="{% url 'admin:filo_mesaj_change' 1 %}">WhatsApp mesajını düzenle</a>{% endif %}
 {% for app in available_apps %}{% for model in app.models %}{% if model.admin_url and model.object_name != "Arac" and model.object_name != "Rezervasyon" %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% endif %}{% endfor %}{% endfor %}
 <a href="/">Siteyi aç</a>

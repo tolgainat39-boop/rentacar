@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Teslimat simülasyonu · {% endblock %}
+{% block body %}
+<main class="wrap journey" style="display:block;max-width:840px">
+<section>
+<a href="{{ request.path }}">← Rezervasyona dön</a>
+<p>{{ item.referans }} · {{ item.arac }}</p>
+{% include "route.html" %}
+</section>
+</main>
+{% endblock %}

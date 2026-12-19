@@ -325,6 +325,29 @@ class OperationsTests(TestCase):
         self.assertEqual(self.r.durum, expected)
         self.assertEqual(self.client.post(self.path, payload).status_code, 403)
 
+    def test_manual_approval(self):
+        from django.contrib.admin.models import LogEntry
+        for state in ("bekliyor", "odeme"):
+            self.r.durum = state
+            self.r.dekont = self.r.yuklendi = None
+            self.r.save()
+            self.client.force_login(self.staff["Finans"])
+            page = self.client.get(self.path)
+            self.assertContains(page, "Rezervasyonu manuel onayla")
+            self.assertEqual(self.client.post(self.path, {"step": "manual"}).status_code, 403)
+            data = {"step": "manual", "verified": page.context["manual_key"]}
+            self.client.force_login(self.staff["Çağrı merkezi"])
+            self.assertNotContains(self.client.get(self.path), "Rezervasyonu manuel onayla")
+            self.assertEqual(self.client.post(self.path, data).status_code, 403)
+            self.client.force_login(self.staff["Finans"])
+            self.assertRedirects(self.client.post(self.path, data), self.path)
+            self.r.refresh_from_db()
+            self.assertEqual(self.r.durum, "onay")
+            self.assertIsNone(self.r.dekont)
+            self.assertIn("Manuel onay", LogEntry.objects.latest("pk").change_message)
+            self.undo(state)
+            self.assertEqual(self.client.post(self.path, data).status_code, 403)
+
     def test_undo_lifecycle(self):
         from .models import Hesap
         Hesap.objects.create(alici="Test", iban="TEST", aktif=True)

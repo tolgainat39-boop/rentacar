@@ -56,6 +56,7 @@ class Arac(models.Model):
 
 
 class Rezervasyon(models.Model):
+    manuel_onay_oncesi = models.CharField(max_length=12, blank=True, editable=False)
     iptal_oncesi = models.CharField(max_length=12, blank=True, editable=False)
     link_surum = models.PositiveIntegerField(default=0, editable=False)
     adim_surum = models.PositiveIntegerField(default=0, editable=False)

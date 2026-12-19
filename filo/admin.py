@@ -150,7 +150,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
             if target not in ("bekliyor", "odeme", "dekont"):
                 return None
         else:
-            target = {"odeme": "bekliyor", "dekont": "odeme", "onay": "dekont",
+            target = {"odeme": "bekliyor", "dekont": "odeme", "onay": item.manuel_onay_oncesi or "dekont",
                       "kirada": "onay", "iade": "kirada"}.get(state)
         if not target:
             return None
@@ -186,11 +186,13 @@ class RezervasyonAdmin(admin.ModelAdmin):
             item.dekont = item.yuklendi = None
         elif item.durum == "odeme" or (item.durum == "iptal" and not item.iptal_oncesi):
             item.link_surum += 1
+        if item.durum == "onay":
+            item.manuel_onay_oncesi = ""
         item.iptal_oncesi = ""
         item.durum = option["target"]
         item.yolda = False
         item.adim_surum += 1
-        item.save(update_fields=["durum", "adim_surum", "link_surum", "iptal_oncesi",
+        item.save(update_fields=["durum", "manuel_onay_oncesi", "adim_surum", "link_surum", "iptal_oncesi",
                                  "teslim_plaka", "yolda", "dekont", "yuklendi"])
         self.log_change(request, item, f"Geri alındı · {previous} → {option['label']}")
         self.message_user(request, f"Rezervasyon geri alındı · {option['label']}")
@@ -206,6 +208,16 @@ class RezervasyonAdmin(admin.ModelAdmin):
             if self.has_finance_permission(request):
                 context["archive"] = item.arsiv.defer("dekont").order_by("-pk")
         if item and self.has_finance_permission(request) and item.durum in ("bekliyor", "odeme"):
+            if not item.payment_blocked() and not item.yuklendi:
+                context["manual_key"] = f"{item.pk}:{item.durum}:{item.adim_surum}:{item.tutar}"
+                if request.method == "POST" and request.POST.get("step") == "manual":
+                    if request.POST.get("verified") != context["manual_key"]:
+                        return HttpResponseForbidden("Tutarı kontrol edin ve banka doğrulamasını işaretleyin.")
+                    selected = Rezervasyon.objects.filter(
+                        pk=item.pk, adim_surum=item.adim_surum, toplam=item.toplam,
+                        depozito=item.depozito, dekont__isnull=True, yuklendi__isnull=True)
+                    self.transition(request, selected, [item.durum], "onay", manual=True)
+                    return HttpResponseRedirect(request.path)
             context["discount_base"] = item.toplam + item.ozel_indirim
             if request.method == "POST" and request.POST.get("step") == "discount":
                 return self.apply_discount(request, item.pk)
@@ -294,7 +306,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
         return ""
 
     @transaction.atomic
-    def transition(self, request, queryset, before, after):
+    def transition(self, request, queryset, before, after, *, manual=False):
         count = 0
         if after != "kirada":
             queryset = queryset.filter(durum__in=before)
@@ -328,6 +340,10 @@ class RezervasyonAdmin(admin.ModelAdmin):
                 reason = "Araç pasif." if not item.arac.aktif else "Alış tarihi geçmiş."
                 self.message_user(request, f"{item.referans} · {reason}", messages.WARNING)
                 continue
+            if after == "onay":
+                item.manuel_onay_oncesi = item.durum if manual else ""
+                if manual:
+                    note = f" · Manuel onay · Siteye dekont yüklenmedi · Banka hareketi doğrulandı ({item.tutar} ₺)"
             if after == "iade":
                 tracking.Teslimat.objects.filter(reservation=item).delete()
             previous = item.get_durum_display()
@@ -339,7 +355,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
             item.yolda = after == "kirada" and request.POST.get("dispatch_confirmed") == str(item.pk)
             if item.yolda:
                 note += " · Fiilî çıkış doğrulandı"
-            item.save(update_fields=["durum", "teslim_plaka", "yolda", "iptal_oncesi", "link_surum", "adim_surum"])
+            item.save(update_fields=["durum", "manuel_onay_oncesi", "teslim_plaka", "yolda", "iptal_oncesi", "link_surum", "adim_surum"])
             self.log_change(request, item, f"{previous} → {item.get_durum_display()}{note}")
             count += 1
         if count:

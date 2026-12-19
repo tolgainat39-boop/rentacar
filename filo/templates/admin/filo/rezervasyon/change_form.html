@@ -90,6 +90,18 @@ document.getElementById("copy-payment").onclick = async function () {
 };
 </script>
 {% endif %}
+{% if manual_key %}
+<details>
+<summary>Siteye dekont yüklenmeden onayla</summary>
+<p>WhatsApp üzerinden gelen dekontu banka hareketiyle karşılaştırın.</p>
+<p><label><input type="checkbox" name="verified" value="{{ manual_key }}">
+{{ original.tutar|floatformat:"0g" }} ₺ tutarındaki ödemenin hesaba geçtiğini doğruladım.</label></p>
+<button class="button" type="submit" name="step" value="manual"
+ onclick="if (!this.form.elements.verified.checked) { alert('Önce banka doğrulamasını işaretleyin.'); return false; } return confirm('Rezervasyonu manuel olarak onaylamak istiyor musunuz?')">Rezervasyonu manuel onayla</button>
+</details>
+{% elif original.manuel_onay_oncesi and perms.filo.finance %}
+<p>Manuel onay · Siteye dekont yüklenmedi.</p>
+{% endif %}
 <div class="eyp-steps">{% if not delivery_error %}{% for key,label in steps.items %}<button class="button {{ key }}" type="submit" name="step" value="{{ key }}" onclick="return confirm(this.textContent + '?')">{{ label }}</button>{% endfor %}{% endif %}
 </div>
 {% if undo %}
@@ -98,7 +110,7 @@ document.getElementById("copy-payment").onclick = async function () {
 <p>{{ original.get_durum_display }} → <b>{{ undo.label }}</b></p>
 <p>{% if original.durum == "odeme" %}Mevcut ödeme bağlantısı geçersiz olacak.
 {% elif original.durum == "dekont" %}Dekont arşive alınacak. Müşteri yeniden dekont yükleyebilir.
-{% elif original.durum == "onay" %}Dekont yeniden incelemeye alınacak.
+{% elif original.durum == "onay" %}{% if original.manuel_onay_oncesi %}Manuel ödeme onayı kaldırılacak.{% else %}Dekont yeniden incelemeye alınacak.{% endif %}
 {% elif original.durum == "kirada" %}Plaka serbest kalacak ve varsa teslimat simülasyonu silinecek.
 {% elif original.durum == "iade" %}Araç aynı plakayla tekrar kirada görünecek. Eski rota yeniden başlamayacak.
 {% elif original.durum == "iptal" %}Rezervasyon yeniden açılacak.

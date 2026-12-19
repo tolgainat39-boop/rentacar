@@ -1,5 +1,6 @@
 import json
 import math
+from pathlib import Path
 from urllib.request import Request, urlopen
 
 from django.conf import settings
@@ -12,6 +13,15 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from .models import Rezervasyon, Teslimat
+
+
+ORIGINS = json.loads((Path(__file__).parent / "data" / "origins.json").read_text(encoding="utf-8"))
+
+
+def default_origin(address):
+    city = address.partition(",")[0].strip().replace("İ", "i").replace("I", "ı").lower()
+    return next((entry for name, entry in ORIGINS.items()
+                 if name.replace("İ", "i").replace("I", "ı").lower() == city), None)
 
 
 def point(value):
@@ -27,9 +37,10 @@ def point(value):
 def preview(request, pk):
     if not request.user.has_perms(["filo.dispatch", "filo.view_rezervasyon"]):
         return JsonResponse({}, status=403)
-    get_object_or_404(Rezervasyon, pk=pk, durum="onay")
+    item = get_object_or_404(Rezervasyon, pk=pk, durum="onay")
+    origin = default_origin(item.adres) if request.POST.get("automatic") == "1" else None
     try:
-        start = point(request.POST.get("origin", ""))
+        start = point(",".join(map(str, origin["point"])) if origin else request.POST.get("origin", ""))
         end = point(request.POST.get("destination", ""))
     except ValueError:
         return JsonResponse({"error": "Türkiye içinde iki nokta seçin."}, status=400)
@@ -41,7 +52,8 @@ def preview(request, pk):
         line = [[lat, lon] for lon, lat in route["geometry"]["coordinates"]]
         if (len(line) < 2 or not 0 < route["duration"] < 172800 or not route["distance"] > 0
                 or any(not math.isfinite(v) for pair in line for v in pair)
-                or any(p["distance"] > 1000 for p in data["waypoints"])):
+                or data["waypoints"][0]["distance"] > (3000 if origin else 1000)
+                or data["waypoints"][-1]["distance"] > 1000):
             raise ValueError
         plan = dict(line=line, seconds=route["duration"], meters=route["distance"])
     except (OSError, ValueError, KeyError, TypeError, IndexError):

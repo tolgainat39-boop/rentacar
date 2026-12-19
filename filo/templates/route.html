@@ -6,8 +6,11 @@
 <label><input type="checkbox" name="simulate" id="simulate"> Teslimat simülasyonu ekle</label>
 <div id="planner" hidden>
 <p><b>Teslimat adresi</b><br>{{ original.adres }}</p>
-<p>Haritayı yakınlaştırıp önce çıkış, sonra adresi doğrulayarak teslim noktasını seçin. Rota için işaretlenen koordinatlar yönlendirme servisine iletilir.</p>
-<button type="button" id="reset-plan">Noktaları temizle</button>
+{{ default_origin|json_script:"default-origin" }}
+<p id="origin-label"></p>
+<p>Rota için seçtiğiniz noktalar yönlendirme servisine iletilir. Araç, çıkışa yakın bir yol üzerinden başlar.</p>
+{% if default_origin %}<button type="button" id="manual-origin">Çıkışı değiştir</button>{% endif %}
+<button type="button" id="reset-plan">Seçimi sıfırla</button>
 <button type="button" id="get-plan" disabled>Rotayı hesapla</button>
 <input type="hidden" name="plan" id="plan">
 {% else %}
@@ -28,4 +31,4 @@
 {% if planner %}</div>{% endif %}
 </div>
 {% if planner or simulation.route %}<script defer src="{% static 'leaflet/leaflet.js' %}"></script>{% endif %}
-<script defer src="{% static 'eyp/route.js' %}"></script>
+<script defer src="{% static 'eyp/route.js' %}?v=2"></script>

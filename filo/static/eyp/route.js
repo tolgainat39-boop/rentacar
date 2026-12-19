@@ -42,13 +42,25 @@
     const planner = document.getElementById('planner')
     const plan = document.getElementById('plan')
     const calculate = document.getElementById('get-plan')
+    const preset = JSON.parse(document.getElementById('default-origin').textContent)
+    const label = document.getElementById('origin-label')
+    let automatic = false
     let points = []
-    function reset() {
+    function reset(usePreset = true) {
+      automatic = Boolean(usePreset && preset)
       points = []
       layers.clearLayers()
       plan.value = ''
       calculate.disabled = true
-      info.textContent = 'A · Çıkış noktasını seçin.'
+      label.textContent = automatic ? 'Otomatik çıkış · ' + preset.name : 'Manuel çıkış'
+      if (automatic) {
+        points.push(preset.point)
+        pin(preset.point, 'A')
+        map.setView(preset.point, 10, {animate:false})
+        info.textContent = 'B · Haritada müşterinin teslimat adresini seçin.'
+      } else {
+        info.textContent = 'A · Çıkış noktasını seçin.'
+      }
     }
     enabled.onchange = () => {
       planner.hidden = !enabled.checked
@@ -56,7 +68,8 @@
       reset()
     }
     enabled.onchange()
-    document.getElementById('reset-plan').onclick = reset
+    document.getElementById('reset-plan').onclick = () => reset()
+    document.getElementById('manual-origin')?.addEventListener('click', () => reset(false))
     map.on('click', ({latlng}) => {
       if (points.length >= 2) return
       points.push([latlng.lat,latlng.lng])
@@ -70,12 +83,15 @@
       info.textContent = 'Rota hesaplanıyor…'
       try {
         const response = await fetch(panel.dataset.preview, {method:'POST',body:new URLSearchParams({
-          origin:points[0].join(','),destination:points[1].join(','),
+          automatic:automatic?'1':'0',origin:points[0].join(','),destination:points[1].join(','),
           csrfmiddlewaretoken:enabled.form.elements.csrfmiddlewaretoken.value
         })})
         const result = await response.json()
         if (selection !== points) return
         if (!response.ok) throw Error(result.error || 'Rota alınamadı.')
+        layers.clearLayers()
+        pin(result.route.line[0], 'A')
+        pin(result.route.line.at(-1), 'B')
         info.textContent = draw(result.route)+' · Aracı teslim ettiğinizde simülasyon başlar.'
         plan.value = result.signature
       } catch (error) {

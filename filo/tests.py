@@ -265,6 +265,22 @@ class OperationsTests(TestCase):
         self.assertContains(self.client.get(self.path), "iade tarihi bugünden sonra")
         self.assertNotContains(self.client.get(self.path), 'value="teslim"')
 
+    def test_city_origins(self):
+        from .tracking import ORIGINS, default_origin, point
+        from .views import ADRESLER
+        self.assertEqual(set(ORIGINS), set(ADRESLER))
+        for city in ADRESLER:
+            origin = default_origin(f"{city}, Merkez, Test")
+            point(",".join(map(str, origin["point"])))
+        self.assertIn("Havalimanı", default_origin("İSTANBUL, Fatih")["name"])
+        self.assertEqual(default_origin("Bolu, Merkez")["name"], "Bolu Otogarı")
+        self.assertIsNone(default_origin("Bilinmeyen"))
+        self.r.durum = "onay"
+        self.r.adres = "Bolu, Merkez"
+        self.r.save()
+        self.client.force_login(self.staff["Filo"])
+        self.assertContains(self.client.get(self.path), "default-origin")
+
     def test_route_simulation(self):
         import json
         from unittest.mock import patch
@@ -272,6 +288,8 @@ class OperationsTests(TestCase):
         from .models import Teslimat
 
         self.r.durum = "onay"
+        self.r.save()
+        self.r.adres = "İstanbul, Fatih"
         self.r.save()
         endpoint = f"/teslimat/{self.r.pk}/"
         self.client.force_login(self.staff["Çağrı merkezi"])
@@ -283,7 +301,8 @@ class OperationsTests(TestCase):
         with patch("filo.tracking.urlopen") as fetch:
             fetch.return_value.__enter__.return_value.read.return_value = json.dumps({
                 "routes": [route], "waypoints": [{"distance": 2}, {"distance": 8}]})
-            response = self.client.post(endpoint, {"origin": "41,29", "destination": "41.1,29.1"})
+            response = self.client.post(endpoint, {"automatic": "1", "destination": "41.1,29.1"})
+            self.assertIn("28.7321,41.2749;29.1000,41.1000", fetch.call_args.args[0].full_url)
         data = {"step": "teslim", "plaka": "34 ABC 123", "simulate": "on", "plan": "invalid"}
         self.client.post(self.path, data)
         self.assertFalse(Teslimat.objects.exists())

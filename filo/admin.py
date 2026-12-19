@@ -135,6 +135,7 @@ class RezervasyonAdmin(admin.ModelAdmin):
             context["tracking_link"] = request.build_absolute_uri(reverse("payment", args=[token]))
         if "teslim" in buttons:
             context["delivery_error"] = self.delivery_error(item)
+            context["default_origin"] = tracking.default_origin(item.adres)
             context["early"] = item.baslangic > timezone.localdate()
         if (item and item.surucu_verisi and item.durum in ("onay", "kirada")
                 and self.has_view_permission(request, item) and request.user.has_perm("filo.kabis")):

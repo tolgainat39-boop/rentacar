@@ -106,7 +106,7 @@ receiptFile.onchange = () => {
 <p>Doğum tarihinizi ve sürücü belgesi bilgilerinizi kiralama kaydınızı KABİS bildirimi için hazırlamak amacıyla istiyoruz. Belge fotoğrafı yüklemeniz gerekmez.</p>
 {% csrf_token %}{{ form.non_field_errors }}
 {% for field in form %}
-{% if field.name == "il" %}<h3>Teslimat adresi</h3><div class="delivery-fields">{% endif %}
+{% if field.name == "il" %}<h3>Teslimat adresi</h3><p>Teslimat rotasını planlamak için il, ilçe, mahalle, sokak ve bina numarası Photon harita servisine iletilebilir.</p><div class="delivery-fields">{% endif %}
 <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
 {% endfor %}
 </div>

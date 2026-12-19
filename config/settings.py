@@ -142,3 +142,4 @@ if os.environ.get("EYP_LIVE") == "1":
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 ROUTING_URL = os.environ.get("EYP_ROUTING_URL", "https://router.project-osrm.org").rstrip("/")
+GEOCODER_URL = os.environ.get("EYP_GEOCODER_URL", "https://photon.komoot.io/api/")

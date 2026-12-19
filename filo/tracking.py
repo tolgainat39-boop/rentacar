@@ -106,3 +106,18 @@ def status(item):
                       remaining=remaining, paused=paused,
                       revision=trip.route.get("clock", {}).get("anchor", 0))
     return result
+
+
+@never_cache
+@staff_member_required
+@require_POST
+def destination(request, pk):
+    from .destination import locate
+    if not request.user.has_perms(["filo.dispatch", "filo.view_rezervasyon"]):
+        return JsonResponse({}, status=403)
+    item = get_object_or_404(Rezervasyon, pk=pk, durum="onay")
+    try:
+        result = locate(item.adres)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return JsonResponse({}, status=503)
+    return JsonResponse(result or {})

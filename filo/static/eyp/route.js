@@ -49,18 +49,56 @@
     const label = document.getElementById('origin-label')
     let automatic = false
     let points = []
+    const destinationLabel = document.getElementById('destination-label')
+    const changeDestination = document.getElementById('manual-destination')
+    async function findDestination() {
+      const selection = points
+      destinationLabel.textContent = 'B · Adres aranıyor…'
+      try {
+        const response = await fetch(panel.dataset.destination, {method:'POST',
+          headers:{'X-CSRFToken':enabled.form.elements.csrfmiddlewaretoken.value}})
+        if (!response.ok) throw Error()
+        const result = await response.json()
+        if (selection !== points || points.length !== 1) return
+        if (!result.point) {
+          destinationLabel.textContent = 'Adres eşleşmedi. Haritadan varışı seçin.'
+          return
+        }
+        points.push(result.point)
+        pin(result.point, 'B')
+        map.fitBounds(points, {padding:[40,60],maxZoom:16,animate:false})
+        destinationLabel.textContent = 'B · ' + result.label + ' · Teslim noktasını kontrol edin.'
+        info.textContent = 'Rotayı hesaplayın veya haritadan varışı değiştirin.'
+        calculate.disabled = false
+      } catch {
+        if (selection === points && points.length === 1)
+          destinationLabel.textContent = 'Adres servisine ulaşılamadı. Haritadan varışı seçin.'
+      }
+    }
+    changeDestination.onclick = () => {
+      points = points.slice(0,1)
+      plan.value = ''
+      calculate.disabled = true
+      layers.clearLayers()
+      if (points.length) pin(points[0], 'A')
+      destinationLabel.textContent = 'Manuel varış'
+      info.textContent = 'B · Teslim noktasını seçin.'
+    }
     function reset(usePreset = true) {
+      destinationLabel.textContent = ''
       automatic = Boolean(usePreset && preset)
       points = []
       layers.clearLayers()
       plan.value = ''
       calculate.disabled = true
       label.textContent = automatic ? 'Otomatik çıkış · ' + preset.name : 'Manuel çıkış'
+      changeDestination.disabled = !automatic
       if (automatic) {
         points.push(preset.point)
         pin(preset.point, 'A')
         map.setView(preset.point, 10, {animate:false})
-        info.textContent = 'B · Haritada müşterinin teslimat adresini seçin.'
+        info.textContent = 'B · Haritadan da seçim yapabilirsiniz.'
+        if (enabled.checked) findDestination()
       } else {
         info.textContent = 'A · Çıkış noktasını seçin.'
       }
@@ -75,9 +113,12 @@
     document.getElementById('manual-origin')?.addEventListener('click', () => reset(false))
     map.on('click', ({latlng}) => {
       if (points.length >= 2) return
+      if (points.length) destinationLabel.textContent = 'B · Manuel varış'
+      changeDestination.disabled = false
       points.push([latlng.lat,latlng.lng])
       pin(latlng, points.length === 1 ? 'A':'B')
       calculate.disabled = points.length !== 2
+      if (points.length === 1) findDestination()
       info.textContent = calculate.disabled ? 'B · Teslim noktasını seçin.' : 'Rotayı hesaplayın.'
     })
     calculate.onclick = async () => {

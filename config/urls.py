@@ -32,6 +32,7 @@ urlpatterns = [
     path("adresler/", views.adresler, name="adresler"),
     path("bilgiler/", views.kisi, name="kisi"),
     path("talebiniz-alindi/", views.confirmation, name="confirmation"),
+    path("teslimat/<int:pk>/varis/", tracking.destination, name="route_destination"),
     path("teslimat/<int:pk>/", tracking.preview, name="route_preview"),
     path("odeme/<str:token>/", views.payment, name="payment"),
     path("arac/<int:pk>/", views.photo),

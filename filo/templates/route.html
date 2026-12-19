@@ -1,13 +1,16 @@
 {% load static %}
 <link rel="stylesheet" href="{% static 'leaflet/leaflet.css' %}">
 <link rel="stylesheet" href="{% static 'eyp/route.css' %}?v=4">
-<div class="route-panel" {% if planner %}data-preview="{% url 'route_preview' original.pk %}"{% endif %} {% if payment %}data-watch="true"{% endif %}>
+<div class="route-panel" {% if planner %}data-destination="{% url 'route_destination' original.pk %}" data-preview="{% url 'route_preview' original.pk %}"{% endif %} {% if payment %}data-watch="true"{% endif %}>
 {% if planner %}
 <label><input type="checkbox" name="simulate" id="simulate"> Teslimat simülasyonu ekle</label>
+<p>Otomatik varış için il, ilçe, mahalle ve varsa sokak ile bina numarası Photon harita servisine iletilir.</p>
 <div id="planner" hidden>
 <p><b>Teslimat adresi</b><br>{{ original.adres }}</p>
 {{ default_origin|json_script:"default-origin" }}
 <p id="origin-label"></p>
+<p id="destination-label" role="status"></p>
+<button type="button" id="manual-destination">Varışı değiştir</button>
 <p>Rota için seçtiğiniz noktalar yönlendirme servisine iletilir. Araç, çıkışa yakın bir yol üzerinden başlar.</p>
 {% if default_origin %}<button type="button" id="manual-origin">Çıkışı değiştir</button>{% endif %}
 <button type="button" id="reset-plan">Seçimi sıfırla</button>
@@ -32,4 +35,4 @@
 {% if planner %}</div>{% endif %}
 </div>
 {% if planner or simulation.route %}<script defer src="{% static 'leaflet/leaflet.js' %}"></script>{% endif %}
-<script defer src="{% static 'eyp/route.js' %}?v=4"></script>
+<script defer src="{% static 'eyp/route.js' %}?v=5"></script>

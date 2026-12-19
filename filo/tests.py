@@ -325,6 +325,40 @@ class OperationsTests(TestCase):
         self.assertEqual(self.r.durum, expected)
         self.assertEqual(self.client.post(self.path, payload).status_code, 403)
 
+    def test_auto_destination(self):
+        from unittest.mock import patch
+        from django.urls import reverse
+        self.r.durum = "onay"
+        self.r.adres = "Adana, Seyhan, Kurtuluş Mah, Atatürk Cd. No: 12 Kat 4 Daire 5"
+        self.r.save()
+        endpoint = reverse("route_destination", args=[self.r.pk])
+        self.client.force_login(self.staff["Çağrı merkezi"])
+        self.assertEqual(self.client.post(endpoint).status_code, 403)
+        self.client.force_login(self.staff["Filo"])
+        self.assertContains(self.client.get(self.path), endpoint)
+        self.assertEqual(self.client.get(endpoint).status_code, 405)
+
+        def feature(n, lon, city="Seyhan"):
+            return dict(properties=dict(countrycode="TR", state="Adana", city=city,
+                        district="Kurtuluş", street="Atatürk Caddesi", housenumber=n),
+                        geometry=dict(coordinates=[lon, 37]))
+        with patch("filo.destination.search") as search:
+            search.return_value = [feature("12", 33, "Başka"), feature("8", 34), feature("12", 35)]
+            self.assertEqual(self.client.post(endpoint).json()["point"], [37, 35])
+            search.assert_called_once_with("Atatürk Caddesi 12 Kurtuluş Seyhan Adana")
+            search.return_value = [feature("5", 34), feature("14", 35)]
+            result = self.client.post(endpoint).json()
+            self.assertEqual(result["point"], [37, 35])
+            self.assertIn("Aynı sokak", result["label"])
+            area = feature("", 35)
+            area["properties"].update(osm_key="place", name="Kurtuluş")
+            search.side_effect = [[], [], [area]]
+            self.assertIn("Mahalle", self.client.post(endpoint).json()["label"])
+            search.side_effect = [[], [], [], []]
+            self.assertEqual(self.client.post(endpoint).json(), {})
+            search.side_effect = TimeoutError()
+            self.assertEqual(self.client.post(endpoint).status_code, 503)
+
     def test_manual_approval(self):
         from django.contrib.admin.models import LogEntry
         for state in ("bekliyor", "odeme"):

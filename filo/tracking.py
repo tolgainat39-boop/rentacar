@@ -70,5 +70,5 @@ def status(item):
     result = {"state": item.customer_state}
     if item.durum == "kirada" and hasattr(item, "teslimat"):
         trip = item.teslimat
-        result.update(route=trip.route, elapsed=(timezone.now() - trip.started).total_seconds())
+        result.update(route=trip.route, plate=item.teslim_plaka, elapsed=(timezone.now() - trip.started).total_seconds())
     return result

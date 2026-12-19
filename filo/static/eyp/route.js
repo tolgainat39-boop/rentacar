@@ -35,7 +35,7 @@
   }
   function draw(route) {
     const path = L.polyline(route.line,{weight:5,color:'#3365cf'}).addTo(layers)
-    map.fitBounds(path.getBounds(),{paddingTopLeft:[34,62],paddingBottomRight:[34,40],maxZoom:16})
+    map.fitBounds(path.getBounds(),{paddingTopLeft:[64,105],paddingBottomRight:[64,40],maxZoom:16})
     return (route.meters/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})+' km · '+Math.ceil(route.seconds/60)+' dk tahmini sürüş'
   }
   if (enabled) {
@@ -118,6 +118,14 @@
   const lengths = [0]
   for (let i=1;i<line.length;i++) lengths.push(lengths[i-1]+line[i-1].distanceTo(line[i]))
   const vehicle = pin(line[0],'<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 5h14l3 8v7h-3v-2H5v2H2v-7zm2 2-2 5h14l-2-5zM5 14v2h3v-2zm11 0v2h3v-2z"/></svg>',true)
+  if (data.plate) {
+    const plate = document.createElement('span')
+    plate.textContent = data.plate.replace(/^(\d{2})([A-Z]+)(\d+)$/, '$1 $2 $3')
+    vehicle.bindTooltip(plate, {
+      permanent:true, direction:'top', offset:[0,-17],
+      className:'vehicle-plate', opacity:1
+    })
+  }
   const started = Date.now()/1000-data.elapsed
   function animate() {
     const elapsed = Math.max(0,Date.now()/1000-started)

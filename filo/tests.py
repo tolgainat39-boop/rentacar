@@ -325,6 +325,7 @@ class OperationsTests(TestCase):
         self.assertEqual(trip.route["line"][0], [41, 29])
         url = "/odeme/" + signing.dumps(self.r.pk, salt="mrt-payment") + "/"
         self.assertContains(self.client.get(url), "Simülasyon · Canlı konum değildir")
+        self.assertEqual(self.client.get(url).context["simulation"]["plate"], "34ABC123")
         self.assertNotContains(self.client.get(url), "yola çıkmıştır")
         self.assertNotContains(self.client.get(url), "Kirada")
         self.client.post(self.path, {"step": "iade"})

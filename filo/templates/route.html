@@ -1,6 +1,6 @@
 {% load static %}
 <link rel="stylesheet" href="{% static 'leaflet/leaflet.css' %}">
-<link rel="stylesheet" href="{% static 'eyp/route.css' %}">
+<link rel="stylesheet" href="{% static 'eyp/route.css' %}?v=3">
 <div class="route-panel" {% if planner %}data-preview="{% url 'route_preview' original.pk %}"{% endif %} {% if payment %}data-watch="true"{% endif %}>
 {% if planner %}
 <label><input type="checkbox" name="simulate" id="simulate"> Teslimat simülasyonu ekle</label>
@@ -31,4 +31,4 @@
 {% if planner %}</div>{% endif %}
 </div>
 {% if planner or simulation.route %}<script defer src="{% static 'leaflet/leaflet.js' %}"></script>{% endif %}
-<script defer src="{% static 'eyp/route.js' %}?v=2"></script>
+<script defer src="{% static 'eyp/route.js' %}?v=3"></script>
